@@ -1,0 +1,13 @@
+# Config Tools 依赖
+# 用于所有标定配置工具的通用依赖
+
+# 图像处理
+opencv-python>=4.5.0
+numpy>=1.20.0
+
+# GUI
+Pillow>=8.0.0
+PyQt5>=5.15.0
+
+# Python 标准库扩展（通常已内置）
+# tkinter - 需要系统安装，不在 pip 中

@@ -1,0 +1,2 @@
+recursive-include algorithms_package/weights *.pt *.pth *.txt *.json
+recursive-include algorithms_package/configs *.yml *.yaml *.txt *.json

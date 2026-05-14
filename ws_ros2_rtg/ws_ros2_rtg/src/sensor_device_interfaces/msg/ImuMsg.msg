@@ -1,0 +1,15 @@
+std_msgs/Header header
+float64 source_timestamp
+int32 imu_id
+float64 roll_deg
+float64 pitch_deg
+float64 yaw_deg
+float64 xrate_deg_s
+float64 yrate_deg_s
+float64 zrate_deg_s
+float64 xacc_g
+float64 yacc_g
+float64 zacc_g
+float64 xgyro_temp_c
+float64 ygyro_temp_c
+float64 zgyro_temp_c

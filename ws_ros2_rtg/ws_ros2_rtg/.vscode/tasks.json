@@ -1,0 +1,59 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "ros2 bag play",
+			"type": "shell",
+			"command": "ros2 bag play ${workspaceFolder}/ros_bag/rosbag2_2025_06_07-17_01_37",
+			"problemMatcher": [],
+			"dependsOn": [
+				"colcon: build all"
+			],
+			"presentation": {
+				"echo": true,
+				"reveal": "always",
+				"focus": true,
+				"panel": "dedicated"
+			}
+		},
+		{
+			"type": "colcon",
+			"args": [
+				"build",
+				"--symlink-install",
+				// "--event-handlers",
+				// "console_cohesion+",
+				"--base-paths",
+				"${workspaceFolder}",
+				// "--cmake-args",
+				// "-DCMAKE_BUILD_TYPE=RelWithDebInfo"
+			],
+			"problemMatcher": [
+				"$colcon-gcc"
+			],
+			"group": {
+				"kind": "build",
+				"isDefault": true
+			},
+			"label": "colcon: build all"
+		},
+		{
+			"type": "colcon",
+			"args": [
+				"build",
+				"--packages-select",
+				"sensor_device_interfaces",
+				"--base-paths",
+				"${workspaceFolder}",
+			],
+			"problemMatcher": [
+				"$colcon-gcc"
+			],
+			"group": {
+				"kind": "build",
+				"isDefault": true
+			},
+			"label": "colcon: build interfaces"
+		}
+	]
+}

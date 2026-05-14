@@ -1,0 +1,6 @@
+std_msgs/Header header
+int32 guid_state
+int32 standard_guid_x
+int32 standard_guid_y
+int32 calc_guid_x
+int32 calc_guid_y

@@ -1,0 +1,15 @@
+# .PCD v0.7 - Point Cloud Data file format
+VERSION 0.7
+FIELDS x y z
+SIZE 4 4 4
+TYPE F F F
+COUNT 1 1 1
+WIDTH 71
+HEIGHT 1
+VIEWPOINT 0 0 0 1 0 0 0
+POINTS 71
+DATA binary
+fAU]q¿áÏ[?0ÄAB]s¿†[?"æANv¿#³Z?þÒAdy¿ï/Z?²A›}{¿7bY?ï¢AË?~¿ÜZX?‚AX€¿)W?ÚxA!›¿Ë‘V?›{A€ƒ¿9QU?V„AçO„¿¤T?vAW…¿À¹R??ŸAœ‡¿:Q?…AFˆ¿uÀO?¾AÄÈ‰¿/ÔM?˜AZ‹¿¦ùK?™LAj&¿°íH?^9A)dŽ¿;#G?
+AAS®¿ýE?CâAè†¿ÓZC?KÁA‘¿ãEA?	A+"“¿K­>?•,Aâ|”¿’<?èüA7Œ•¿°:?šîAÁª–¿•l7?³AÙû—¿Vß4?lîA@™¿×Q2?mìA¡6w¿OD?ÃA»äy¿Í,F?”AîK|¿cÿG?ÄGAœ—~¿
+ôI?Æ-AÊ©€¿ÊdK?:(Ae‚¿ÐL?LôANBƒ¿*;N?ÈÝAú€„¿$„O?™A—†¿"ˆP?›ßAÇU‡¿õ¹Q?ÕA±ºˆ¿¹½R?ÿAdŠ¿´CS?dmA*Œ¿9ÄS?¾AxÇ¿-9T?uXA6å¿Ä÷U?¤A	¿UV?š"Aþ}¿]W?ÌAº‘¿×‡W?·õAé“¿RðW?½A‹²”¿ýW?pA¹G–¿­ÑW?Ó0A÷q—¿öÝW?BA®Ê˜¿¿ÇW?£­A–Yt¿u¹?ó²Afv¿Ÿ?2ÕAËy¿â`	?,õAxw{¿Ïo??òA¹{}¿Ÿ•?>A¾Ô¿G³ú>¤éAzá€¿8Zó>_Av]‚¿ICê>µšAEƒ¿ýà>¡lAj„¿KøØ>Ÿ,A¦.…¿ˆeÑ>ñAW+†¿þÊÈ>½A…-‡¿Â^À>£AA§Aˆ¿=½¶>%˜Aß‰¿ÀË¬>°;A$Š¿Æ¤>†rAi@‹¿²š>ÐeAsŒ¿n`‘>\A˜¿ž½‡>ê@A
+Ï¿º}>eöAtmŽ¿Z-l>f A`¿†àZ>

@@ -1,0 +1,90 @@
+# 
+ssh 连接653服务器
+ssh dnt@10.141.53.46
+Tianji#HK2025
+
+感知控制主节点
+ros2 run rtg_main_package rtg_ct_node
+ros2 run rtg_main_package rtg_vi_node
+
+main_node
+
+叠箱感知功能节点
+ros2 run algl_stack_land_detect_package algl_stack_land_detect_node 
+
+主要控制实现
+src/rtg_main_package/rtg_main_package/service/rtg_service.py
+
+
+rosdep install -i --from-path src --rosdistro humble -y #安装依赖
+colcon build --symlink-install #开发阶段编译
+
+ros2 pkg create --build-type ament_python {包名} #创建ros2 python工程
+ros2 pkg create --build-type ament_cmake {包名} #创建ros2 c++工程
+
+ros2 launch livox_ros_driver2 msg_HAP_launch.py #启动HAP雷达节点
+ros2 launch livox_ros2_driver livox_lidar_msg_launch.py #启动旧一代雷达节点（AVIA,MID-70）
+ros2 launch rtg_imu_package rtg_imu_node_launch.py #启动IMU
+ros2 launch rtg_plc_package rtg_plc_node_launch.py #启动PLC
+ros2 launch rtg_rtk_package rtg_rtk_node_launch.py #启动RTK
+sudo ptp4l -i ens4f1 -l 6 -m #启动ptp同步服务
+sudo phc2sys -c ens4f1 -s CLOCK_REALTIME -O 0 #启动硬件和系统时间同步
+
+ps -ef |grep **
+
+ros2 bag record -o ./ros_bag/2025_6_26_all_device_data \
+/livox/imu_10_141_52_81 \
+/livox/imu_10_141_52_82 \
+/livox/imu_10_141_52_83 \
+/livox/imu_10_141_52_84 \
+/livox/imu_3JEDM6L00115491 \
+/livox/lidar_10_141_52_81 \
+/livox/lidar_10_141_52_82 \
+/livox/lidar_10_141_52_83 \
+/livox/lidar_10_141_52_84 \
+/livox/lidar_3GGDJ9P00100821 \
+/livox/lidar_3GGDJ9U00100891 \
+/livox/lidar_3GGDJ9U00101121 \
+/livox/lidar_3GGDJA500100121 \
+/livox/lidar_3GGDJA500100451 \
+/livox/lidar_3GGDJA600101261 \
+/livox/lidar_3JEDM6L00115491 \
+/rtg/camera_topic_12 \
+/rtg/camera_topic_13 \
+/rtg/camera_topic_14 \
+/rtg/camera_topic_15 \
+/rtg/camera_topic_16 \
+/rtg/camera_topic_17 \
+/rtg/camera_topic_18 \
+/rtg/camera_topic_19 \
+/rtg/camera_topic_20 \
+/rtg/camera_topic_21 \
+/rtg/camera_topic_22 \
+/rtg/camera_topic_23 \
+/rtg/camera_topic_24 \
+/rtg/camera_topic_25 \
+/rtg/camera_topic_26 \
+/rtg/camera_topic_27 \
+/rtg/camera_topic_28 \
+/rtg/camera_topic_29 \
+/rtg/camera_topic_30 \
+/rtg/camera_topic_31 \
+/rtg/camera_topic_32 \
+/rtg/imu_topic_33 \
+/rtg/plc_topic_35 \
+/rtg/rtk_topic_34
+
+
+# gantry position 
+ros2 bag record -o /media/dnt/7f104c94-aca6-47a5-8158-4588d9c6abc61/2025_06_14_gantry_pos_data \
+/rtg/camera_topic_21 \
+/rtg/camera_topic_29 \
+/rtg/camera_topic_30 \
+/rtg/camera_topic_31 \
+/rtg/camera_topic_32 \
+/rtg/plc_topic_35 \
+/rtg/rtk_topic_34
+
+
+odb --generate-query --generate-schema --generate-session --generate-prepared --std c++20 -d pgsql --hxx-epilogue '#include "traits-pgsql.hxx"' --hxx-prologue '#include "traits-pgsql.hxx"' entity.hpp
+colcon test --packages-select cpp_rtg_dao_package --event-handlers console_direct+

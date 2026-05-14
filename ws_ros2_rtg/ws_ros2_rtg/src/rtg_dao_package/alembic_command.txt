@@ -1,0 +1,3 @@
+alembic init alembic
+alembic revision --autogenerate -m "描述"
+alembic upgrade head

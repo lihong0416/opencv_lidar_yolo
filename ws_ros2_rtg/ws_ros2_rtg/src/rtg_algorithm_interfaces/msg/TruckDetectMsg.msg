@@ -1,0 +1,21 @@
+std_msgs/Header header
+bool has_truck
+bool region_has_truck
+string tracking_id
+string lane_id
+rtg_algorithm_interfaces/RecognizeResult truck_direction
+rtg_algorithm_interfaces/RecognizeResult truck_load_state
+rtg_algorithm_interfaces/RecognizeResult truck_type
+rtg_algorithm_interfaces/RecognizeResult truck_id
+float32 truck_x
+float32 truck_y
+float32 truck_z
+float32 truck_t
+int32 container_count 
+float32 container_gap
+bool container_height_not_equal
+rtg_algorithm_interfaces/ContainerPos[] container_pos
+
+int32 anti_truck_cabin_smash
+int32 state # 0-可信 1-不可信
+bool is_on_position # 弃用

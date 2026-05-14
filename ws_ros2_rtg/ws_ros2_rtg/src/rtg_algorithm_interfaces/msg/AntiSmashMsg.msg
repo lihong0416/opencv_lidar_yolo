@@ -1,0 +1,3 @@
+std_msgs/Header header
+int32 anti_truck_board_smash
+int32 anti_truck_container_smash

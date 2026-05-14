@@ -1,0 +1,36 @@
+PreProcess:
+  transform_ops:
+  - DecodeImage:
+      channel_first: false
+      img_mode: BGR
+  - DetLabelEncode: null
+  - DetResizeForTest:
+      image_shape:
+      - 736
+      - 736
+      keep_ratio: true
+  - NormalizeImage:
+      mean:
+      - 0.48109378172549
+      - 0.45752457890196
+      - 0.40787054090196
+      order: hwc
+      scale: 1./255.
+      std:
+      - 1.0
+      - 1.0
+      - 1.0
+  - ToCHWImage: null
+  - KeepKeys:
+      keep_keys:
+      - image
+      - shape
+      - polys
+      - ignore_tags
+PostProcess:
+  name: DBPostProcess
+  thresh: 0.3
+  box_thresh: 0.5
+  max_candidates: 1000
+  unclip_ratio: 1.5
+  det_box_type: quad

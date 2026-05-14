@@ -1,0 +1,2 @@
+rosdep install -i --from-path src --rosdistro humble -y
+colcon build --symlink-install --cmake-args -DCMAKE_BUILD_TYPE=Debug

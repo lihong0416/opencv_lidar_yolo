@@ -1,0 +1,233 @@
+{
+    "version": "0.2.0",
+    "inputs": [
+      {
+        "id": "test_name",
+        "type": "promptString",
+        "description": "请输入要执行的方法名，例如 test_api 或 TestClass::test_func"
+      }
+    ],
+    "configurations": [
+        {
+            "name": "Debug CT001 Pytest",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "pytest",
+            "args": [
+                "-v",
+                "-s",
+                "--cache-clear",
+                "${workspaceFolder}/src/rtg_main_package/test/test_ct001.py::${input:test_name}"
+            ],
+            "console": "integratedTerminal", // 在集成终端中运行  
+            "justMyCode": false // 调试第三方库时设置为 false  
+        },
+        {
+            "name": "Debug ApiInterfaces Pytest",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "pytest",
+            "args": [
+                "-v",
+                "-s",
+                "--cache-clear",
+                "${workspaceFolder}/src/rtg_main_package/test/test_api_interfaces.py::${input:test_name}"
+            ],
+            "console": "integratedTerminal", // 在集成终端中运行  
+            "justMyCode": false // 调试第三方库时设置为 false  
+        },
+        {
+            "name": "Debug Pytest",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "pytest",
+            // "cwd":"${workspaceFolder}/src/rtg_camera_package/test/",
+            "args": [
+                "-v",
+                "-s",
+                "--cache-clear",
+                "${file}::${input:test_name}"
+            ],
+            "console": "integratedTerminal", // 在集成终端中运行  
+            "justMyCode": false // 调试第三方库时设置为 false  
+        },
+        {
+            "name": "ROS: Attach",
+            "type": "ros2",
+            "request": "attach",
+        },
+        {
+            "name": "ROS: Project Debug Launch With ROS2 Bag",
+            "preLaunchTask": "ros2 bag play",
+            "type": "ros2",
+            "request": "launch",
+            "target": "${workspaceFolder}/project_launch.py",
+            "env": {
+                "PYTHONDONTWRITEBYTECODE": "1"
+            }
+        },
+        {
+            "name": "truck_detect_videos_test",
+            "type": "ros2",
+            "request": "launch",
+            "target": "${workspaceFolder}/src/algl_truck_detect_package/launch/video_test_launch.py",
+            "env": {
+                "PYTHONDONTWRITEBYTECODE": "1"
+            }
+        },
+        {
+            "name": "vi_debug_launch",
+            "type": "ros2",
+            "request": "launch",
+            "target": "${workspaceFolder}/src/rtg_main_package/launch/vi_launch.py",
+            "env": {
+                "PYTHONDONTWRITEBYTECODE": "1"
+            }
+        },
+        {
+            "name": "Debug C++ Node",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/install/cpp_data_sync_package/lib/cpp_data_sync_package/cpp_data_sync_package",
+            "args": [],
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}",
+            "environment": [],
+            "externalConsole": false,
+            "MIMode": "gdb",
+            "setupCommands": [
+            {
+                "description": "Enable pretty-printing",
+                "text": "-enable-pretty-printing",
+                "ignoreFailures": true
+            }
+        ]
+        },
+        {
+            "name": "algl_truck_detect",
+            "type": "ros2",
+            "request": "launch",
+            "target": "${workspaceFolder}/src/algl_truck_detect_package/launch/truck_detect_node_launch.py",
+            "env": {
+                "PYTHONDONTWRITEBYTECODE": "1"
+            }
+        },
+        {
+            "name": "algl_person_det",
+            "type": "ros2",
+            "request": "launch",
+            "target": "${workspaceFolder}/src/algl_person_detect_package/launch/person_detect_node_launch.py",
+            "env": {
+                "PYTHONDONTWRITEBYTECODE": "1"
+            }
+        },
+        {
+            "name": "algl_side_safe",
+            "type": "ros2",
+            "request": "launch",
+            "target": "${workspaceFolder}/src/algl_side_safety_package/launch/side_safe_node_launch.py",
+            "env": {
+                "PYTHONDONTWRITEBYTECODE": "1"
+            }
+        },
+        {
+            "name": "rtg_ct",
+            "type": "ros2",
+            "request": "launch",
+            "target": "${workspaceFolder}/src/rtg_main_package/launch/ct_launch.py",
+            "env": {
+                "PYTHONDONTWRITEBYTECODE": "1"
+            }
+        },
+        {
+            "name": "algl_stack_land",
+            "type": "ros2",
+            "request": "launch",
+            "target": "${workspaceFolder}/src/algl_stack_land_detect_package/launch/stack_land_detect_node_launch.py",
+            "env": {
+                "PYTHONDONTWRITEBYTECODE": "1"
+            }
+        },
+        {
+            "name": "pavo2_debug",
+            "type": "ros2",
+            "request": "launch",
+            "target": "${workspaceFolder}/src/pavo2_ros2/launch/rtg_pavo2_pcd2.launch.py",
+            "env": {
+                "PYTHONDONTWRITEBYTECODE": "1"
+            }
+        },
+        {
+            "name": "algl_gantry_collision_area1",
+            "type": "ros2",
+            "request": "launch",
+            "target": "${workspaceFolder}/src/algl_gantry_collision_detect_package/launch/gantry_collision_detect_node_launch.py",
+            "env": {
+                "PYTHONDONTWRITEBYTECODE": "1"
+            }
+        },
+        {
+            "name": "ROS: Project Debug Launch",
+            // "preLaunchTask": "colcon: build all",
+            "type": "ros2",
+            "request": "launch",
+            "target": "${workspaceFolder}/project_launch.py",
+            "env": {
+                "PYTHONDONTWRITEBYTECODE": "1"
+            }
+        },
+        {
+            "name": "ROS: Device Debug Launch",
+            "preLaunchTask": "colcon: build all",
+            "type": "ros2",
+            "request": "launch",
+            "target": "${workspaceFolder}/install/rtg_device_debug_package/share/rtg_device_debug_package/launch/device_debug_launch.py",
+            "env": {
+                "PYTHONDONTWRITEBYTECODE": "1"
+            }
+        },
+        {
+            "name": "ROS: Main Launch",
+            // "preLaunchTask": "colcon: build all",
+            "type": "ros2",
+            "request": "launch",
+            "target": "${workspaceFolder}/install/rtg_main_package/share/rtg_main_package/launch/main_launch.py",
+            "env": {
+                "PYTHONDONTWRITEBYTECODE": "1"
+            }
+        },
+        {
+            "name": "ROS: algl_stack_land_detect_package Launch",
+            "type": "ros2",
+            "request": "launch",
+            "target": "${workspaceFolder}/src/algl_gantry_position_package/launch/gantry_position_node_launch.py",
+            "env": {
+                "PYTHONDONTWRITEBYTECODE": "1"
+            }
+        },
+        {
+            "name": "ROS: imu Launch",
+            "type": "ros2",
+            "request": "launch",
+            "target": "${workspaceFolder}/src/rtg_imu_package/launch/rtg_imu_node_launch.py",
+            "env": {
+                "PYTHONDONTWRITEBYTECODE": "1"
+            }
+        },
+        {
+            "name": "Attach to Python Process",
+            "type": "debugpy",
+            "request": "attach",
+            "processId": "${command:pickProcess}"
+        },
+        {
+            "name": "cpp_stream_center_package",
+            "type": "ros2",
+            "request": "launch",
+            "target": "${workspaceFolder}/src/cpp_stream_center_package/launch/demo_launch.py",
+            "env": {
+                "PYTHONDONTWRITEBYTECODE": "1"
+            },
+        },
+    ]
+}

@@ -1,0 +1,7 @@
+
+# 请求：图像数据 image
+FixedFrameId frame_id
+bool need_rectify    # 是否需要矫正
+---
+# 响应：求和结果 image
+FixedImage1080p image

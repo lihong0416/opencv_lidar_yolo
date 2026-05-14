@@ -1,0 +1,256 @@
+Global:
+  debug: false
+  use_gpu: true
+  epoch_num: 1000
+  log_smooth_window: 20
+  print_batch_step: 10
+  save_model_dir: /home/zhenjue3/xcy_temp_work/ocr_hit_car_num_train/output/det_r50_td_tr/
+  save_epoch_step: 200
+  eval_batch_step:
+  - 0
+  - 2000
+  cal_metric_during_train: false
+  pretrained_model: /home/zhenjue3/xcy_temp_work/ocr_hit_car_num_train/pretrain_models/ResNet50_dcn_asf_synthtext_pretrained
+  checkpoints: /home/dnt/ws_ros2_rtg/src/algorithms_package/algorithms_package/weights/car_ocr/car_num_det_c89/model.pdparams
+  save_inference_dir: null
+  use_visualdl: false
+  infer_img: doc/imgs_en/img_10.jpg
+  save_res_path: ./checkpoints/det_db/predicts_db.txt
+Architecture:
+  model_type: det
+  algorithm: DB++
+  Transform: null
+  Backbone:
+    name: ResNet
+    layers: 50
+    dcn_stage:
+    - false
+    - true
+    - true
+    - true
+  Neck:
+    name: DBFPN
+    out_channels: 256
+    use_asf: true
+  Head:
+    name: DBHead
+    k: 50
+Loss:
+  name: DBLoss
+  balance_loss: true
+  main_loss_type: BCELoss
+  alpha: 5
+  beta: 10
+  ohem_ratio: 3
+Optimizer:
+  name: Momentum
+  momentum: 0.9
+  lr:
+    name: DecayLearningRate
+    learning_rate: 0.007
+    epochs: 1000
+    factor: 0.9
+    end_lr: 0
+  weight_decay: 0.0001
+PostProcess:
+  name: DBPostProcess
+  thresh: 0.3
+  box_thresh: 0.5
+  max_candidates: 1000
+  unclip_ratio: 1.5
+  det_box_type: quad
+Metric:
+  name: DetMetric
+  main_indicator: hmean
+Train:
+  dataset:
+    name: SimpleDataSet
+    data_dir: ./train_data/
+    label_file_list:
+    - /home/zhenjue3/xcy_temp_work/ocr_hit_car_num_train/train.txt
+    ratio_list:
+    - 1.0
+    transforms:
+    - DecodeImage:
+        img_mode: BGR
+        channel_first: false
+    - DetLabelEncode: null
+    - IaaAugment:
+        augmenter_args:
+        - type: Fliplr
+          args:
+            p: 0.5
+        - type: Affine
+          args:
+            rotate:
+            - -10
+            - 10
+        - type: Resize
+          args:
+            size:
+            - 0.5
+            - 3
+    - EastRandomCropData:
+        size:
+        - 640
+        - 640
+        max_tries: 10
+        keep_ratio: true
+    - MakeShrinkMap:
+        shrink_ratio: 0.4
+        min_text_size: 8
+    - MakeBorderMap:
+        shrink_ratio: 0.4
+        thresh_min: 0.3
+        thresh_max: 0.7
+    - NormalizeImage:
+        scale: 1./255.
+        mean:
+        - 0.48109378172549
+        - 0.45752457890196
+        - 0.40787054090196
+        std:
+        - 1.0
+        - 1.0
+        - 1.0
+        order: hwc
+    - ToCHWImage: null
+    - KeepKeys:
+        keep_keys:
+        - image
+        - threshold_map
+        - threshold_mask
+        - shrink_map
+        - shrink_mask
+  loader:
+    shuffle: true
+    drop_last: false
+    batch_size_per_card: 16
+    num_workers: 8
+Eval:
+  dataset:
+    name: SimpleDataSet
+    data_dir: ./train_data/
+    label_file_list:
+    - /home/zhenjue3/xcy_temp_work/ocr_hit_car_num_train/val.txt
+    transforms:
+    - DecodeImage:
+        img_mode: BGR
+        channel_first: false
+    - DetLabelEncode: null
+    - DetResizeForTest:
+        image_shape:
+        - 736
+        - 736
+        keep_ratio: true
+    - NormalizeImage:
+        scale: 1./255.
+        mean:
+        - 0.48109378172549
+        - 0.45752457890196
+        - 0.40787054090196
+        std:
+        - 1.0
+        - 1.0
+        - 1.0
+        order: hwc
+    - ToCHWImage: null
+    - KeepKeys:
+        keep_keys:
+        - image
+        - shape
+        - polys
+        - ignore_tags
+  loader:
+    shuffle: false
+    drop_last: false
+    batch_size_per_card: 1
+    num_workers: 2
+profiler_options: null
+Args:
+  alpha: 1.0
+  benchmark: false
+  beta: 1.0
+  cls_batch_num: 6
+  cls_image_shape: 3, 48, 192
+  cls_model_dir: null
+  cls_thresh: 0.9
+  cpu_threads: 10
+  crop_res_save_dir: ./output
+  det_algorithm: DB
+  det_box_type: quad
+  det_db_box_thresh: 0.6
+  det_db_score_mode: fast
+  det_db_thresh: 0.2
+  det_db_unclip_ratio: 2.0
+  det_east_cover_thresh: 0.1
+  det_east_nms_thresh: 0.2
+  det_east_score_thresh: 0.8
+  det_limit_side_len: 960
+  det_limit_type: max
+  det_model_dir: /home/dnt/ws_ros2_rtg/src/algorithms_package/algorithms_package/weights/car_ocr/car_num_det_c89/
+  det_pse_box_thresh: 0.85
+  det_pse_min_area: 16
+  det_pse_scale: 1
+  det_pse_thresh: 0
+  det_sast_nms_thresh: 0.2
+  det_sast_score_thresh: 0.5
+  draw_img_save_dir: ./inference_results
+  drop_score: 0.5
+  e2e_algorithm: PGNet
+  e2e_char_dict_path: ./ppocr/utils/ic15_dict.txt
+  e2e_limit_side_len: 768
+  e2e_limit_type: max
+  e2e_model_dir: null
+  e2e_pgnet_mode: fast
+  e2e_pgnet_score_thresh: 0.5
+  e2e_pgnet_valid_set: totaltext
+  enable_mkldnn: false
+  fourier_degree: 5
+  gpu_id: 0
+  gpu_mem: 500
+  image_dir: null
+  ir_optim: true
+  label_list:
+  - '0'
+  - '180'
+  max_batch_size: 10
+  max_text_length: 25
+  min_subgraph_size: 15
+  onnx_providers: false
+  onnx_sess_options: false
+  page_num: 0
+  precision: fp32
+  process_id: 0
+  rec_algorithm: SVTR_LCNet
+  rec_batch_num: 6
+  rec_char_dict_path: ./ppocr/utils/ppocr_keys_v1.txt
+  rec_image_inverse: true
+  rec_image_shape: 3, 48, 320
+  rec_model_dir: null
+  return_word_box: false
+  save_crop_res: false
+  save_log_path: ./log_output/
+  scales:
+  - 8
+  - 16
+  - 32
+  show_log: true
+  sr_batch_num: 1
+  sr_image_shape: 3, 32, 128
+  sr_model_dir: null
+  total_process_num: 1
+  use_angle_cls: false
+  use_dilation: false
+  use_gcu: false
+  use_gpu: true
+  use_mlu: false
+  use_mp: false
+  use_npu: false
+  use_onnx: false
+  use_pdserving: false
+  use_space_char: true
+  use_tensorrt: false
+  use_xpu: false
+  vis_font_path: ./doc/fonts/simfang.ttf
+  warmup: false

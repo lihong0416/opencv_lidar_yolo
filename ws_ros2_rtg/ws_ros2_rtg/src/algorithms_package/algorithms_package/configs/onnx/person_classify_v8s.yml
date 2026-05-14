@@ -1,0 +1,19 @@
+CONF_THRESHOLD: 0.7
+NMS_THRESHOLD: 0.5
+NMS_TOPK: 300
+CLASS_AGNOSTIC_NMS: true
+INPUT_WIDTH: 640
+INPUT_HEIGHT: 640
+DEVICE_ID: 1
+CLASSES: ["cone", "person", "other"]
+YOLO_FAMILY: "YOLOv8"  # 可选值：Auto/YOLOv5/YOLOv8/YOLOv11
+INPUT_COLOR: "RGB"     # 可选值：RGB/BGR
+PADDING_COLOR: 114
+GPU_USE_MODEL: "CPU_GPU_CPU"  # 可选值：ALL_IN_GPU/CPU_GPU_CPU/GPU_CPU/CPU
+INFER_INTERVAL: 100    # 单位：ms
+ENABLE_FP16: true
+WARMUP_BATCH_MIN: 1
+WARMUP_BATCH_MAX: 6
+WARMUP_ITERS: 5
+INPUT_RECTIFY: false
+MODEL_PATH: "/home/dnt/ws_ros2_rtg/src/algorithms_package/algorithms_package/weights/person_classify_v8s.onnx"

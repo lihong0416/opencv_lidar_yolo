@@ -1,0 +1,10 @@
+# 动作请求：指定处理类型+视频流ID+推理参数
+ActionRequestDevice[] devices       # 设备ID列表
+---
+# 动作响应：处理结果状态+最终信息
+bool success
+string message
+---
+# 动作反馈：当前帧号+推理结果
+int32 feedback_len
+ActionFeedbackResult[] feedback_result

@@ -1,0 +1,13 @@
+std_msgs/Header header
+int32 row_index
+string container_size
+int32 tier
+float32 target_object_height
+float32 adjacent_left_object_height
+float32 adjacent_right_object_height
+float32[] container_pos
+int32 top_container_detect_state
+int32 top_container_type
+int32 conflict_state
+float32 conflict_height
+int32 state

@@ -1,0 +1,5 @@
+std_msgs/Header header
+rtg_algorithm_interfaces/RecognizeResult container_code
+rtg_algorithm_interfaces/RecognizeResult container_iso
+rtg_algorithm_interfaces/RecognizeResult container_type
+string container_fr

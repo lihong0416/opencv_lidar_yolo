@@ -1,0 +1,51 @@
+{
+    "include": [
+        "src"
+    ],
+    "exclude": [
+        "**/node_modules",
+        "**/__pycache__",
+        "**/build",
+        "**/install",
+        "**/log",
+        "**/logs",
+        "**/node_logs"
+    ],
+    "extraPaths": [
+        "./src",
+        "./install/rtg_rtk_package/lib/python3.10/site-packages",
+        "./install/rtg_plc_package/lib/python3.10/site-packages",
+        "./install/rtg_main_package/lib/python3.10/site-packages",
+        "./install/rtg_imu_package/lib/python3.10/site-packages",
+        "./install/rtg_device_debug_package/lib/python3.10/site-packages",
+        "./install/rtg_camera_package/lib/python3.10/site-packages",
+        "./install/rtg_algorithm_interfaces/local/lib/python3.10/dist-packages",
+        "./install/sensor_device_interfaces/local/lib/python3.10/dist-packages",
+        "./install/rtg_monitor_package/lib/python3.10/site-packages",
+        "./install/rtg_dao_package/lib/python3.10/site-packages",
+        "./install/rtg_common_package/lib/python3.10/site-packages",
+        "./install/py_common_package/lib/python3.10/site-packages",
+        "./install/nmea_msgs/local/lib/python3.10/dist-packages",
+        "./install/livox_interfaces/local/lib/python3.10/dist-packages",
+        "./install/algorithms_package/lib/python3.10/site-packages",
+        "./install/algl_truck_ocr_package/lib/python3.10/site-packages",
+        "./install/algl_truck_detect_package/lib/python3.10/site-packages",
+        "./install/algl_stack_scan_package/lib/python3.10/site-packages",
+        "./install/algl_stack_land_detect_package/lib/python3.10/site-packages",
+        "./install/algl_spreader_position_package/lib/python3.10/site-packages",
+        "./install/algl_side_safety_package/lib/python3.10/site-packages",
+        "./install/algl_person_detect_package/lib/python3.10/site-packages",
+        "./install/algl_gantry_position_package/lib/python3.10/site-packages",
+        "./install/algl_gantry_collision_detect_package/lib/python3.10/site-packages",
+        "/opt/ros/humble/lib/python3.10/site-packages",
+        "/opt/ros/humble/local/lib/python3.10/dist-packages"
+    ],
+    "typeCheckingMode": "basic",
+    "useLibraryCodeForTypes": true,
+    "autoImportCompletions": true,
+    "indexing": true,
+    "reportMissingImports": "warning",
+    "reportMissingTypeStubs": false,
+    "pythonVersion": "3.10",
+    "pythonPlatform": "Linux"
+}

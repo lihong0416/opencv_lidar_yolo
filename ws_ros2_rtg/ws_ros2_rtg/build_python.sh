@@ -1,0 +1,5 @@
+rosdep install -i --from-path src --rosdistro humble -y
+colcon build --symlink-install --packages-select nmea_msgs livox_sdk_vendor livox_ros2_driver livox_ros_driver2 livox_interfaces algl_gantry_collision_detect_package algl_gantry_position_package algl_person_detect_package \
+algl_side_safety_package algl_spreader_position_package algl_spreader_collision_detect_package algl_stack_land_detect_package algl_stack_scan_package algl_truck_detect_package \
+algl_truck_ocr_package algorithms_package rtg_algorithm_interfaces rtg_main_package sensor_device_interfaces rtg_monitor_package rtg_dao_package \
+rtg_common_package py_common_package rtg_rtk_package rtg_camera_package rtg_plc_package rtg_imu_package rtg_device_debug_package

@@ -1,0 +1,7 @@
+std_msgs/Header header
+rtg_algorithm_interfaces/RecognizeResult container_lock
+int32 anti_truck_lift
+int32 anti_truck_board_smash
+int32 anti_fya_daoban
+int32 anti_truck_canbin_smash
+string res_key

@@ -1,0 +1,7 @@
+std_msgs/Header header
+float32 container_x
+float32 container_y
+float32 container_z
+float32 container_t
+int32 container_size
+string container_fr

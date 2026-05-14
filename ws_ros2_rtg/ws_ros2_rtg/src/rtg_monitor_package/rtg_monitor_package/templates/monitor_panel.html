@@ -1,0 +1,3180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RTG监控面板</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0f1419;
+            --bg-secondary: #1a1f2e;
+            --bg-tertiary: #252a3a;
+            --text-primary: #e8eaed;
+            --text-secondary: #9aa0a6;
+            --accent-blue: #4285f4;
+            --accent-green: #34a853;
+            --accent-yellow: #fbbc04;
+            --accent-red: #ea4335;
+            --border-color: #3c4043;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            --shadow-hover: 0 8px 15px rgba(0, 0, 0, 0.4);
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        /* 主控节点按钮样式 */
+        .main-control-buttons {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .main-control-btn {
+            flex: 1;
+            min-width: 200px;
+            padding: 20px;
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .main-control-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .main-control-btn.running {
+            border-color: var(--accent-green);
+            background: rgba(52, 168, 83, 0.1);
+        }
+
+        .main-control-btn.stopped {
+            border-color: var(--accent-red);
+            background: rgba(234, 67, 53, 0.1);
+        }
+
+        .main-control-btn-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: var(--text-primary);
+            margin-bottom: 10px;
+        }
+
+        .main-control-btn-status {
+            font-size: 0.9em;
+            padding: 4px 8px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+
+        .main-control-btn-status.running {
+            background: rgba(52, 168, 83, 0.2);
+            color: var(--accent-green);
+        }
+
+        .main-control-btn-status.stopped {
+            background: rgba(234, 67, 53, 0.2);
+            color: var(--accent-red);
+        }
+
+        /* 算法节点列表样式 */
+        .algorithm-nodes-container {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .algorithm-nodes-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            cursor: pointer;
+            padding: 10px;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+        }
+
+        .algorithm-nodes-header:hover {
+            background: var(--bg-primary);
+        }
+
+        .algorithm-nodes-list {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr); /* 固定5列 */
+            gap: 10px;
+            grid-auto-rows: 60px; /* 固定行高，确保每行高度一致 */
+        }
+
+        .algorithm-node-item.normal-item {
+            display: none;
+        }
+
+        .algorithm-nodes-list.expanded .algorithm-node-item.normal-item {
+            display: block;
+        }
+
+        .algorithm-node-item {
+            background: var(--bg-tertiary);
+            padding: 10px;
+            border-radius: 6px;
+            border-left: 3px solid var(--accent-blue);
+            font-size: 0.9em;
+            height: 60px; /* 固定高度，确保4行5列能显示20个 */
+            width: 100%; /* 固定宽度，防止内容过长导致布局变化 */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            box-sizing: border-box;
+            overflow: hidden; /* 防止内容溢出 */
+            word-wrap: break-word; /* 长文本换行 */
+            text-overflow: ellipsis; /* 超出部分显示省略号 */
+        }
+        
+        .algorithm-node-item > div {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap; /* 单行显示，超出显示省略号 */
+            max-width: 100%;
+        }
+        
+        .algorithm-node-item > div:first-child {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .algorithm-node-item > div:last-child {
+            font-size: 0.85em;
+            color: var(--text-secondary);
+        }
+
+        .algorithm-node-item.problematic {
+            border-left-color: var(--accent-red);
+            background: rgba(234, 67, 53, 0.1);
+        }
+
+        .algorithm-node-item.running {
+            border-left-color: var(--accent-green);
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .dashboard.horizontal {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .dashboard.full-width {
+            grid-template-columns: 1fr;
+        }
+        
+        /* 新的左右布局 */
+        .main-layout {
+            display: grid;
+            grid-template-columns: 420px 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        /* 固定左侧负载面板高度 */
+        .main-layout > .card:first-child {
+            height: calc(100vh - 60px);
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .main-layout > .card:first-child h3 {
+            display: none; /* 移除标题 */
+        }
+        
+        /* 固定右侧列表高度 */
+        .unified-list-container {
+            height: calc(100vh - 380px);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .unified-list-container .algorithm-nodes-list {
+            flex: 1;
+            overflow-y: auto;
+            /* 固定高度：4行 * 60px + 3个gap * 10px = 270px */
+            min-height: 270px;
+            max-height: 270px;
+            width: 100%; /* 固定宽度 */
+            box-sizing: border-box;
+        }
+        
+        /* 分页控件始终显示在底部（作为footer） */
+        .unified-list-container .pagination-container {
+            flex-shrink: 0;
+            margin-top: auto;
+            padding-top: 15px;
+            border-top: 1px solid var(--border-color);
+        }
+        
+        /* 自定义滚动条样式 */
+        .unified-list-container .algorithm-nodes-list::-webkit-scrollbar,
+        .main-layout > .card:first-child::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .unified-list-container .algorithm-nodes-list::-webkit-scrollbar-track,
+        .main-layout > .card:first-child::-webkit-scrollbar-track {
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+        }
+        
+        .unified-list-container .algorithm-nodes-list::-webkit-scrollbar-thumb,
+        .main-layout > .card:first-child::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+        }
+        
+        .unified-list-container .algorithm-nodes-list::-webkit-scrollbar-thumb:hover,
+        .main-layout > .card:first-child::-webkit-scrollbar-thumb:hover {
+            background: var(--text-secondary);
+        }
+        
+        /* 统计信息区域 */
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            background: var(--bg-tertiary);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 3px solid var(--accent-blue);
+        }
+        
+        .stat-card.problematic {
+            border-left-color: var(--accent-red);
+        }
+        
+        .stat-card.normal {
+            border-left-color: var(--accent-green);
+        }
+        
+        .stat-title {
+            font-size: 0.9em;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+        
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: var(--text-primary);
+        }
+        
+        /* 统一的列表容器 */
+        .unified-list-container {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 20px;
+        }
+        
+        .list-controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+            align-items: center;
+        }
+        
+        .list-controls select,
+        .list-controls input {
+            padding: 8px 12px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--text-primary);
+            font-size: 0.9em;
+        }
+        
+        .list-controls select {
+            min-width: 150px;
+        }
+        
+        .list-controls input {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .card {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            box-shadow: var(--shadow-hover);
+            transform: translateY(-2px);
+        }
+
+        .card h3 {
+            color: var(--text-primary);
+            margin-bottom: 20px;
+            font-size: 1.3em;
+            border-bottom: 2px solid var(--accent-blue);
+            padding-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .metric {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding: 12px;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            border-left: 4px solid var(--accent-blue);
+        }
+
+        .metric-label {
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .metric-value {
+            font-weight: bold;
+            font-size: 1.1em;
+            color: var(--text-primary);
+        }
+
+        .progress-container {
+            margin-bottom: 5px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-green), var(--accent-blue));
+            transition: width 0.3s ease;
+        }
+
+        .progress-fill.warning {
+            background: linear-gradient(90deg, var(--accent-yellow), #ff8c00);
+        }
+
+        .progress-fill.danger {
+            background: linear-gradient(90deg, var(--accent-red), #ff6b6b);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 200px;
+            margin-top: 15px;
+        }
+
+        .chart-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .time-range-btn {
+            padding: 6px 12px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9em;
+        }
+
+        .time-range-btn.active {
+            background: var(--accent-blue);
+            color: var(--text-primary);
+            border-color: var(--accent-blue);
+        }
+
+        .disk-partition {
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 5px;
+            border-left: 4px solid var(--accent-green);
+        }
+
+        .disk-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .disk-name {
+            font-weight: bold;
+            color: var(--text-primary);
+        }
+
+        .disk-usage {
+            color: var(--text-secondary);
+            font-size: 0.9em;
+        }
+
+
+        .table-container {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+            margin-bottom: 20px;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .table-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: var(--text-primary);
+        }
+
+        .table-stats {
+            display: flex;
+            gap: 20px;
+            color: var(--text-secondary);
+        }
+
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .table th {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .table td {
+            padding: 12px;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-secondary);
+        }
+
+        .table tr:hover {
+            background: var(--bg-secondary);
+        }
+
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            font-weight: 500;
+        }
+
+        .status-running {
+            background: rgba(52, 168, 83, 0.2);
+            color: var(--accent-green);
+            border: 1px solid var(--accent-green);
+        }
+
+        .status-stopped {
+            background: rgba(234, 67, 53, 0.2);
+            color: var(--accent-red);
+            border: 1px solid var(--accent-red);
+        }
+
+        .status-active {
+            background: rgba(66, 133, 244, 0.2);
+            color: var(--accent-blue);
+            border: 1px solid var(--accent-blue);
+        }
+
+        .status-inactive {
+            background: rgba(154, 160, 166, 0.2);
+            color: var(--text-secondary);
+            border: 1px solid var(--text-secondary);
+        }
+
+        .gpu-card {
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-left: 4px solid var(--accent-blue);
+        }
+
+        .gpu-name {
+            font-weight: bold;
+            color: var(--text-primary);
+            margin-bottom: 10px;
+        }
+
+        .refresh-time {
+            text-align: center;
+            color: var(--text-secondary);
+            margin-top: 20px;
+            font-size: 0.9em;
+        }
+
+        .loading {
+            text-align: center;
+            color: var(--text-secondary);
+            padding: 20px;
+        }
+
+        .error {
+            text-align: center;
+            color: #ff6b6b;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 2px solid var(--border-color);
+            border-top: 2px solid var(--accent-blue);
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            margin-right: 10px;
+        }
+
+        .tab-container {
+            margin-bottom: 20px;
+        }
+
+        .tab-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .tab-button {
+            padding: 8px 16px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .tab-button.active {
+            background: var(--accent-blue);
+            color: var(--text-primary);
+            border-color: var(--accent-blue);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* 模态框样式 */
+        .modal {
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background: var(--bg-secondary);
+            margin: 5% auto;
+            padding: 0;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 1200px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow-hover);
+            border: 1px solid var(--border-color);
+        }
+
+        /* ===== 多话题浮窗（可多开/拖动/缩放/调整大小） ===== */
+        .topic-window {
+            position: fixed;
+            top: 80px;
+            left: 80px;
+            width: 760px;
+            height: 560px;
+            background: var(--bg-secondary);
+            border: 2px solid rgba(255,255,255,0.18);
+            border-radius: 12px;
+            box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65);
+            overflow: hidden;
+            resize: both;
+            z-index: 1100;
+        }
+        .topic-window .tw-header {
+            cursor: move;
+            user-select: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 12px;
+            background: var(--bg-tertiary);
+            border-bottom: 1px solid var(--border-color);
+        }
+        .topic-window .tw-title {
+            font-weight: 600;
+            font-size: 0.95em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 340px;
+        }
+        .topic-window .tw-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .topic-window .tw-btn {
+            background: transparent;
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 4px 8px;
+            cursor: pointer;
+            font-size: 0.85em;
+        }
+        .topic-window .tw-btn:hover {
+            color: var(--text-primary);
+            border-color: var(--text-secondary);
+        }
+        .topic-window .tw-body {
+            height: calc(100% - 44px);
+            overflow: auto;
+            padding: 10px 12px;
+            font-size: var(--tw-font-size, 13px);
+        }
+        .topic-window .tw-kv {
+            display: grid;
+            grid-template-columns: 110px 1fr;
+            gap: 6px 10px;
+            margin-bottom: 10px;
+        }
+        .topic-window .tw-k { color: var(--text-secondary); }
+        .topic-window details {
+            margin: 8px 0;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 8px 10px;
+            background: rgba(255,255,255,0.02);
+        }
+        .topic-window details summary {
+            cursor: pointer;
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+        .topic-window pre {
+            white-space: pre-wrap;
+            word-break: break-word;
+            margin: 8px 0 0 0;
+            color: var(--text-primary);
+            max-height: 420px;
+            overflow: auto;
+        }
+
+        .large-modal {
+            width: 95%;
+            max-width: 1400px;
+            max-height: 90vh;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            border-bottom: 1px solid var(--border-color);
+            background: var(--bg-tertiary);
+            border-radius: 12px 12px 0 0;
+        }
+
+        .modal-header h3 {
+            color: var(--text-primary);
+            margin: 0;
+        }
+
+        .close {
+            color: var(--text-secondary);
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: color 0.3s ease;
+        }
+
+        .close:hover {
+            color: var(--accent-red);
+        }
+
+        .modal-body {
+            padding: 20px;
+        }
+
+        /* 页签导航样式 */
+        .tab-navigation {
+            display: flex;
+            border-bottom: 2px solid var(--border-color);
+            margin-bottom: 20px;
+        }
+
+        .tab-btn {
+            background: var(--bg-tertiary);
+            border: none;
+            padding: 12px 24px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 1em;
+            border-radius: 8px 8px 0 0;
+            margin-right: 5px;
+            transition: all 0.3s ease;
+        }
+
+        .tab-btn:hover {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+        }
+
+        .tab-btn.active {
+            background: var(--accent-blue);
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .topic-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .topic-info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .info-card {
+            background: var(--bg-tertiary);
+            padding: 20px;
+            border-radius: 12px;
+            border-left: 4px solid var(--accent-blue);
+            box-shadow: var(--shadow);
+        }
+
+        .info-card h4 {
+            color: var(--text-primary);
+            margin-bottom: 15px;
+            font-size: 1.2em;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 8px;
+        }
+
+        .info-item {
+            background: var(--bg-tertiary);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid var(--accent-blue);
+        }
+
+        .info-label {
+            color: var(--text-secondary);
+            font-size: 0.9em;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .publishers-subscribers {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .ps-section {
+            background: var(--bg-tertiary);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid var(--accent-green);
+        }
+
+        .ps-section h4 {
+            color: var(--text-primary);
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .ps-list {
+            max-height: 150px;
+            overflow-y: auto;
+        }
+        
+        /* 自定义ps-list滚动条 */
+        .ps-list::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .ps-list::-webkit-scrollbar-track {
+            background: var(--bg-secondary);
+            border-radius: 4px;
+        }
+        
+        .ps-list::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+        }
+        
+        .ps-list::-webkit-scrollbar-thumb:hover {
+            background: var(--text-secondary);
+        }
+        
+        /* 消息文本框样式 */
+        .message-textarea {
+            width: 100%;
+            min-height: 400px;
+            padding: 15px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--text-primary);
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            line-height: 1.5;
+            resize: vertical;
+            overflow-y: auto;
+        }
+        
+        .message-textarea::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .message-textarea::-webkit-scrollbar-track {
+            background: var(--bg-secondary);
+            border-radius: 4px;
+        }
+        
+        .message-textarea::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+        }
+        
+        .message-textarea::-webkit-scrollbar-thumb:hover {
+            background: var(--text-secondary);
+        }
+
+        .ps-item {
+            padding: 8px 12px;
+            background: var(--bg-secondary);
+            margin-bottom: 5px;
+            border-radius: 4px;
+            color: var(--text-secondary);
+            font-size: 0.9em;
+        }
+
+        .messages-section {
+            background: var(--bg-tertiary);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid var(--accent-yellow);
+        }
+
+        .messages-section h4 {
+            color: var(--text-primary);
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .messages-list {
+            max-height: 60vh;
+            overflow-y: auto;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            padding: 15px;
+        }
+
+        .message-item {
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-left: 4px solid var(--accent-yellow);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .message-item:hover {
+            background: var(--bg-primary);
+            transform: translateX(5px);
+        }
+
+        .message-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            cursor: pointer;
+            padding: 10px;
+            background: var(--bg-primary);
+            border-radius: 6px;
+            transition: background 0.3s ease;
+        }
+
+        .message-header:hover {
+            background: var(--bg-tertiary);
+        }
+
+        .message-info {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .message-timestamp {
+            color: var(--text-secondary);
+            font-size: 0.9em;
+        }
+
+        .message-type {
+            color: var(--accent-blue);
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+
+        .message-toggle {
+            color: var(--accent-blue);
+            font-size: 1.2em;
+            transition: transform 0.3s ease;
+        }
+
+        .message-toggle.expanded {
+            transform: rotate(90deg);
+        }
+
+        .message-preview {
+            color: var(--text-primary);
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            line-height: 1.4;
+            padding: 10px;
+            background: var(--bg-primary);
+            border-radius: 4px;
+            margin: 10px 0;
+            white-space: pre-wrap;
+            max-height: 150px;
+            overflow: hidden;
+        }
+
+        .message-content {
+            display: none;
+            background: var(--bg-primary);
+            border-radius: 6px;
+            padding: 15px;
+            margin-top: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .message-content.expanded {
+            display: block;
+        }
+
+        .pagination-container {
+            position: sticky;
+            bottom: 0;
+            background: var(--bg-secondary);
+            padding: 15px;
+            border-top: 1px solid var(--border-color);
+            margin-top: 20px;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .pagination button {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .pagination button:hover {
+            background: var(--accent-blue);
+            border-color: var(--accent-blue);
+        }
+
+        .pagination button.active {
+            background: var(--accent-blue);
+            border-color: var(--accent-blue);
+        }
+
+        .pagination button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-secondary);
+        }
+
+        .spinner {
+            border: 3px solid var(--border-color);
+            border-top: 3px solid var(--accent-blue);
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            text-align: center;
+            padding: 40px;
+            color: var(--accent-red);
+        }
+
+        .message-header {
+            padding: 10px 15px;
+            background: var(--bg-primary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        .message-header:hover {
+            background: var(--bg-tertiary);
+        }
+
+        .message-time {
+            color: var(--text-secondary);
+            font-size: 0.85em;
+        }
+
+        .message-toggle {
+            color: var(--accent-blue);
+            font-size: 1.2em;
+            transition: transform 0.3s ease;
+        }
+
+        .message-toggle.expanded {
+            transform: rotate(90deg);
+        }
+
+        .message-content {
+            padding: 15px;
+            display: none;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .message-content.expanded {
+            display: block;
+        }
+
+        .json-content {
+            background: var(--bg-primary);
+            padding: 15px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+            color: var(--text-primary);
+            white-space: pre-wrap;
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+            margin-top: 10px;
+        }
+
+        .message-preview {
+            margin-bottom: 10px;
+        }
+
+        .expand-full-btn {
+            background: var(--accent-blue);
+            color: var(--text-primary);
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8em;
+            transition: background 0.3s ease;
+        }
+
+        .expand-full-btn:hover {
+            background: #3367d6;
+        }
+
+        .messages-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .refresh-btn {
+            background: var(--accent-green);
+            color: var(--text-primary);
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8em;
+            transition: background 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .refresh-btn:hover {
+            background: #2d8a47;
+        }
+
+        .refresh-btn span {
+            font-size: 1.1em;
+        }
+
+        .action-btn {
+            padding: 4px 8px;
+            background: var(--accent-blue);
+            color: var(--text-primary);
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8em;
+            transition: background 0.3s ease;
+        }
+
+        .action-btn:hover {
+            background: #3367d6;
+        }
+
+        /* 节点状态面板样式 */
+        .node-panel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .node-item {
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            padding: 15px;
+            border-left: 4px solid var(--accent-blue);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .node-item:hover {
+            background: var(--bg-secondary);
+            transform: translateY(-2px);
+        }
+
+        .node-item.fully-running {
+            border-left-color: var(--accent-green);
+        }
+
+        .node-item.partially-running {
+            border-left-color: var(--accent-yellow);
+        }
+
+        .node-item.not-running {
+            border-left-color: var(--accent-red);
+        }
+
+        .node-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .node-icon {
+            font-size: 1.5em;
+        }
+
+        .node-name {
+            font-weight: bold;
+            color: var(--text-primary);
+            flex: 1;
+        }
+
+        .node-status {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            font-weight: 500;
+        }
+
+        .status-fully-running {
+            background: rgba(52, 168, 83, 0.2);
+            color: var(--accent-green);
+            border: 1px solid var(--accent-green);
+        }
+
+        .status-partially-running {
+            background: rgba(251, 188, 4, 0.2);
+            color: var(--accent-yellow);
+            border: 1px solid var(--accent-yellow);
+        }
+
+        .status-not-running {
+            background: rgba(234, 67, 53, 0.2);
+            color: var(--accent-red);
+            border: 1px solid var(--accent-red);
+        }
+
+        .node-summary {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9em;
+            color: var(--text-secondary);
+        }
+
+        .sub-nodes {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .sub-node-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 0;
+            font-size: 0.85em;
+        }
+
+        .sub-node-icon {
+            font-size: 1em;
+        }
+
+        .sub-node-name {
+            flex: 1;
+            color: var(--text-secondary);
+        }
+
+        .sub-node-status {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .sub-node-status.running {
+            background: var(--accent-green);
+        }
+
+        .sub-node-status.stopped {
+            background: var(--accent-red);
+        }
+
+        .expand-btn {
+            background: none;
+            border: none;
+            color: var(--accent-blue);
+            cursor: pointer;
+            font-size: 1.2em;
+            transition: transform 0.3s ease;
+        }
+
+        .expand-btn.expanded {
+            transform: rotate(90deg);
+        }
+
+        .sub-nodes.collapsed {
+            display: none;
+        }
+
+        .panel-summary {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding: 10px;
+            background: var(--bg-tertiary);
+            border-radius: 6px;
+        }
+
+        .summary-text {
+            color: var(--text-secondary);
+            font-size: 0.9em;
+        }
+
+        .summary-count {
+            font-weight: bold;
+            color: var(--text-primary);
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .message-pagination {
+            margin: 15px 0;
+            padding: 10px;
+            background: var(--bg-secondary);
+            border-radius: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .pagination-info {
+            color: var(--text-secondary);
+            font-size: 0.9em;
+        }
+
+        .pagination-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .pagination-btn {
+            background: var(--accent-blue);
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85em;
+            transition: background-color 0.2s;
+        }
+
+        .pagination-btn:hover:not(:disabled) {
+            background: var(--accent-blue-hover);
+        }
+
+        .pagination-btn:disabled {
+            background: var(--bg-tertiary);
+            color: var(--text-secondary);
+            cursor: not-allowed;
+        }
+
+        .page-info {
+            color: var(--text-secondary);
+            font-size: 0.9em;
+            margin: 0 10px;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            
+            .dashboard.horizontal {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+
+            .table-container {
+                overflow-x: auto;
+            }
+
+            .modal-content {
+                width: 95%;
+                margin: 2% auto;
+            }
+
+            .publishers-subscribers {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 主布局：左右两栏 -->
+        <div class="main-layout">
+            <!-- 左边：负载panel -->
+            <div class="card">
+                <!-- 系统资源 -->
+                <div class="progress-container">
+                    <div class="metric">
+                        <span class="metric-label">CPU使用率</span>
+                        <span class="metric-value" id="cpu-percent">0%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="cpu-progress" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="progress-container">
+                    <div class="metric">
+                        <span class="metric-label">内存使用率</span>
+                        <span class="metric-value" id="memory-percent">0%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="memory-progress" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div id="disk-container">
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        正在获取磁盘信息...
+                    </div>
+                </div>
+
+                <!-- GPU监控 -->
+                <div id="gpu-container">
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        正在获取GPU信息...
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右边：信息panel -->
+            <div>
+                <!-- 主控节点（4个） -->
+                <div class="card" style="margin-bottom: 20px;">
+                    <div class="main-control-buttons" id="main-control-buttons">
+                            <div class="loading">
+                                <div class="spinner"></div>
+                            正在获取节点状态...
+                            </div>
+                        </div>
+                    </div>
+        
+                <!-- 统计信息 -->
+                <div class="stats-container" id="stats-container">
+                    <div class="stat-card">
+                        <div class="stat-title">算法节点</div>
+                        <div class="stat-value" id="stat-algorithm">--</div>
+                            </div>
+                    <div class="stat-card">
+                        <div class="stat-title">硬件节点</div>
+                        <div class="stat-value" id="stat-hardware">--</div>
+                        </div>
+                    <div class="stat-card">
+                        <div class="stat-title">话题</div>
+                        <div class="stat-value" id="stat-topics">--</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-title">Action</div>
+                        <div class="stat-value" id="stat-actions">--</div>
+                </div>
+                </div>
+            
+                <!-- 统一的列表容器 -->
+                <div class="unified-list-container">
+                    <div class="list-controls">
+                        <select id="list-type-select" onchange="onListTypeChange()">
+                            <option value="algorithm">算法节点</option>
+                            <option value="hardware">硬件节点</option>
+                            <option value="topics">话题</option>
+                            <option value="actions">Action</option>
+                            <option value="models">模型</option>
+                            <option value="current_nodes">当前节点</option>
+                        </select>
+                        <input type="text" id="list-search-input" placeholder="搜索..." oninput="onListSearch()">
+                    </div>
+                    <div class="algorithm-nodes-list" id="unified-list">
+                        <div class="loading">
+                                <div class="spinner"></div>
+                            正在获取数据...
+            </div>
+            </div>
+                    <div class="pagination-container" id="unified-list-pagination" style="display: none;"></div>
+            </div>
+            </div>
+        </div>
+
+
+        <!-- 话题详情模态框 -->
+        <div id="topic-detail-modal" class="modal" style="display: none;">
+            <div class="modal-content large-modal">
+                <div class="modal-header">
+                    <h3 id="modal-topic-name">话题详情</h3>
+                    <span class="close" onclick="closeTopicModal()">&times;</span>
+                </div>
+                <div class="modal-body">
+                    <!-- 页签导航 -->
+                    <div class="tab-navigation">
+                        <button class="tab-btn active" onclick="switchTab('info')">基本信息</button>
+                        <button class="tab-btn" onclick="switchTab('messages')">最新消息</button>
+                    </div>
+                    
+                    <!-- 基本信息页签 -->
+                    <div id="tab-info" class="tab-content active">
+                        <div class="topic-info-grid">
+                            <div class="info-card">
+                                <h4>话题信息</h4>
+                                <div class="info-item">
+                                    <span class="info-label">话题类型:</span>
+                                    <span id="modal-topic-type">--</span>
+                                </div>
+                                <div class="info-item">
+                                    <span class="info-label">消息频率:</span>
+                                    <span id="modal-message-rate">--</span>
+                                </div>
+                                <div class="info-item">
+                                    <span class="info-label">最后消息时间:</span>
+                                    <span id="modal-last-message-time">--</span>
+                                </div>
+                            </div>
+                            
+                            <div class="info-card">
+                                <h4>发布者</h4>
+                                <div id="modal-publishers" class="ps-list"></div>
+                            </div>
+                            
+                            <div class="info-card">
+                                <h4>订阅者</h4>
+                                <div id="modal-subscribers" class="ps-list"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 最新消息页签 -->
+                    <div id="tab-messages" class="tab-content">
+                        <div class="messages-header">
+                            <h4>最新消息</h4>
+                            <button class="refresh-btn" onclick="refreshTopicMessages()">
+                                刷新
+                            </button>
+                        </div>
+                        <textarea id="modal-messages" class="message-textarea" readonly></textarea>
+                        </div>
+                    </div>
+                </div>
+        </div>
+    </div>
+
+    <script>
+        // 性能图表
+        let performanceChart;
+        
+        // 初始化图表（已移除，不再使用）
+        function initChart() {
+            // 性能图表已移除
+            return;
+            /*
+            const ctx = document.getElementById('performanceChart').getContext('2d');
+            performanceChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'CPU使用率',
+                        data: [],
+                        borderColor: '#4285f4',
+                        backgroundColor: 'rgba(66, 133, 244, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }, {
+                        label: '内存使用率',
+                        data: [],
+                        borderColor: '#34a853',
+                        backgroundColor: 'rgba(52, 168, 83, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }, {
+                        label: 'GPU使用率',
+                        data: [],
+                        borderColor: '#fbbc04',
+                        backgroundColor: 'rgba(251, 188, 4, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }, {
+                        label: 'GPU显存使用率',
+                        data: [],
+                        borderColor: '#ea4335',
+                        backgroundColor: 'rgba(234, 67, 53, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#e8eaed'
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: {
+                                color: '#9aa0a6'
+                            },
+                            grid: {
+                                color: '#3c4043'
+                            }
+                        },
+                        y: {
+                            min: 0,
+                            max: 100,
+                            ticks: {
+                                color: '#9aa0a6',
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            },
+                            grid: {
+                                color: '#3c4043'
+                            }
+                        }
+                    }
+                }
+            });
+            */
+        }
+
+
+        // 格式化字节大小
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        // 格式化时间
+        function formatTime(timestamp) {
+            if (!timestamp) return '--';
+            const date = new Date(timestamp * 1000);
+            return date.toLocaleTimeString();
+        }
+
+        function escapeHtmlAttr(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function escapeJsString(value) {
+            return String(value ?? '')
+                .replace(/\\/g, '\\\\')
+                .replace(/'/g, "\\'")
+                .replace(/\r/g, '\\r')
+                .replace(/\n/g, '\\n');
+        }
+
+        // 更新系统资源
+        function updateSystemStats(data) {
+            // CPU
+            const cpuPercent = data.cpu_percent || 0;
+            document.getElementById('cpu-percent').textContent = cpuPercent.toFixed(1) + '%';
+            const cpuProgress = document.getElementById('cpu-progress');
+            cpuProgress.style.width = cpuPercent + '%';
+            updateProgressColor(cpuProgress, cpuPercent);
+
+            // 内存
+            const memoryPercent = data.memory_percent || 0;
+            document.getElementById('memory-percent').textContent = memoryPercent.toFixed(1) + '%';
+            const memoryProgress = document.getElementById('memory-progress');
+            memoryProgress.style.width = memoryPercent + '%';
+            updateProgressColor(memoryProgress, memoryPercent);
+
+
+            // 磁盘信息
+            updateDiskInfo(data.disk_partitions || []);
+        }
+
+        // 更新磁盘信息
+        function updateDiskInfo(partitions) {
+            const container = document.getElementById('disk-container');
+            if (partitions.length === 0) {
+                container.innerHTML = '<div class="loading">无磁盘信息</div>';
+                return;
+            }
+
+            container.innerHTML = '';
+            partitions.forEach(partition => {
+                const diskDiv = document.createElement('div');
+                diskDiv.className = 'disk-partition';
+                diskDiv.innerHTML = `
+                    <div class="disk-header">
+                        <div class="disk-name">${partition.display_name || partition.mountpoint}</div>
+                        <div class="disk-usage">${partition.percent.toFixed(1)}%</div>
+                        <span style="font-size: 0.9em; color: var(--text-secondary);">${formatBytes(partition.used)} / ${formatBytes(partition.total)}</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${partition.percent}%"></div>
+                    </div>
+                `;
+                container.appendChild(diskDiv);
+            });
+        }
+
+        // 更新GPU信息
+        function updateGPUStats(data) {
+            const gpus = data.gpus || [];
+            const container = document.getElementById('gpu-container');
+            
+            if (gpus.length === 0) {
+                container.innerHTML = '<div class="loading">未检测到GPU或GPU监控不可用</div>';
+                return;
+            }
+
+            container.innerHTML = '';
+            gpus.forEach(gpu => {
+                const gpuDiv = document.createElement('div');
+                gpuDiv.className = 'gpu-card';
+                gpuDiv.style.position = 'relative';
+                gpuDiv.innerHTML = `
+                    <div class="gpu-name" style="display: flex; justify-content: space-between; align-items: center;">
+                        <span>${gpu.name}</span>
+                        <span style="font-size: 0.9em; color: var(--text-secondary);">${gpu.temperature}°C</span>
+                    </div>
+                    <div class="progress-container">
+                        <div class="metric">
+                            <span class="metric-label">GPU使用率</span>
+                            <span class="metric-value">${gpu.load.toFixed(1)}%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: ${gpu.load}%"></div>
+                        </div>
+                    </div>
+                    <div class="progress-container">
+                        <div class="metric">
+                            <span class="metric-label">显存使用率</span>
+                            <span class="metric-value">${gpu.memory_percent.toFixed(1)}%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: ${gpu.memory_percent}%"></div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(gpuDiv);
+            });
+        }
+
+
+
+
+        
+        // 全局变量存储当前分页状态
+        let currentPageState = {
+            hardware: 1,
+            algorithm: 1,
+            topics: 1,
+            actions: 1
+        };
+        const perPage = 20;
+        
+        // 构建节点分页URL
+        function buildNodePageUrl() {
+            return `/api/categorized_nodes?hardware_page=${currentPageState.hardware}&algorithm_page=${currentPageState.algorithm}&per_page=${perPage}`;
+        }
+
+        // 更新话题列表（类似算法节点的UI，支持分页）
+        function updateTopics(topicData) {
+            const container = document.getElementById('topics-list');
+            const countElement = document.getElementById('topics-count');
+            const expandBtn = document.getElementById('topics-expand-btn');
+            const paginationContainer = document.getElementById('topics-pagination');
+            if (!container) return;
+
+            const topics = topicData?.topics || {};
+            const topicList = Object.entries(topics).map(([name, info]) => ({
+                name: name,
+                status: info.status,
+                info: info
+            }));
+            
+            const problematicTopics = topicList.filter(t => t.status === 'inactive');
+            const activeTopics = topicList.filter(t => t.status === 'active');
+            
+            // 更新计数（显示总数）
+            if (countElement) {
+                if (problematicTopics.length > 0) {
+                    countElement.textContent = `${topicList.length} 个话题 (${problematicTopics.length} 个异常)`;
+                    countElement.style.color = 'var(--accent-red)';
+                } else {
+                    countElement.textContent = `${topicList.length} 个话题 (全部正常)`;
+                    countElement.style.color = 'var(--accent-green)';
+                }
+            }
+            
+            // 如果有问题的，自动展开
+            if (problematicTopics.length > 0) {
+                if (!container.classList.contains('expanded')) {
+                    container.classList.add('expanded');
+                    if (expandBtn) expandBtn.classList.add('expanded');
+                }
+            }
+            
+            if (topicList.length === 0) {
+                container.innerHTML = '<div class="loading">无话题信息</div>';
+                if (paginationContainer) paginationContainer.style.display = 'none';
+                return;
+            }
+
+            // 分页处理
+            const page = currentPageState.topics;
+            const totalPages = Math.ceil(topicList.length / perPage);
+            const startIdx = (page - 1) * perPage;
+            const endIdx = startIdx + perPage;
+            const paginatedTopics = topicList.slice(startIdx, endIdx);
+            
+            const paginatedProblematic = paginatedTopics.filter(t => t.status === 'inactive');
+            const paginatedActive = paginatedTopics.filter(t => t.status === 'active');
+            
+            let html = '';
+            
+            // 先显示有问题的topic（突出显示，始终显示）
+            paginatedProblematic.forEach(topic => {
+                html += `
+                    <div class="algorithm-node-item problematic">
+                        <div style="font-weight: bold; margin-bottom: 5px; color: var(--accent-red);" title="${escapeHtmlAttr(topic.name)}">${topic.name}</div>
+                        <div style="font-size: 0.85em; color: var(--accent-red);">状态: 异常</div>
+                    </div>
+                `;
+            });
+            
+            // 再显示正常的topic（数据已加载，只是隐藏）
+            paginatedActive.forEach(topic => {
+                html += `
+                    <div class="algorithm-node-item running normal-item" style="cursor: pointer;" onclick="showTopicDetail('${topic.name}')" title="${escapeHtmlAttr(topic.name)}">
+                        <div style="font-weight: bold; margin-bottom: 5px;" title="${escapeHtmlAttr(topic.name)}">${topic.name}</div>
+                        <div style="font-size: 0.85em; color: var(--text-secondary);">状态: 运行中</div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+            
+            // 显示分页控件
+            if (paginationContainer && totalPages > 1) {
+                paginationContainer.style.display = 'block';
+                paginationContainer.innerHTML = `
+                    <div class="pagination">
+                        <button onclick="changePage('topics', 1)" class="pagination-btn" ${page <= 1 ? 'disabled' : ''}>首页</button>
+                        <button onclick="changePage('topics', ${Math.max(1, page - 1)})" class="pagination-btn" ${page <= 1 ? 'disabled' : ''}>上一页</button>
+                        <span class="page-info">第 ${page} / ${totalPages} 页 (共 ${topicList.length} 项)</span>
+                        <button onclick="changePage('topics', ${page + 1})" class="pagination-btn" ${page >= totalPages ? 'disabled' : ''}>下一页</button>
+                        <button onclick="changePage('topics', ${totalPages})" class="pagination-btn" ${page >= totalPages ? 'disabled' : ''}>末页</button>
+                    </div>
+                `;
+            } else if (paginationContainer) {
+                paginationContainer.style.display = 'none';
+            }
+        }
+        
+        // 分页切换函数
+        function changePage(type, page) {
+            if (page < 1) return;
+            currentPageState[type] = page;
+            // 重新获取列表（避免影响主功能刷新）
+            fetchUnifiedList();
+        }
+        
+        // 更新Action列表（类似算法节点的UI，支持分页）
+        function updateActions(actionData) {
+            const container = document.getElementById('actions-list');
+            const countElement = document.getElementById('actions-count');
+            const expandBtn = document.getElementById('actions-expand-btn');
+            const paginationContainer = document.getElementById('actions-pagination');
+            if (!container) return;
+
+            const actions = actionData?.actions || [];
+            const problematicActions = actions.filter(a => a.status === 'inactive');
+            const activeActions = actions.filter(a => a.status === 'active');
+            
+            // 更新计数（显示总数）
+            if (countElement) {
+                if (problematicActions.length > 0) {
+                    countElement.textContent = `${actions.length} 个action (${problematicActions.length} 个异常)`;
+                    countElement.style.color = 'var(--accent-red)';
+                } else {
+                    countElement.textContent = `${actions.length} 个action (全部正常)`;
+                    countElement.style.color = 'var(--accent-green)';
+                }
+            }
+            
+            // 如果有问题的，自动展开
+            if (problematicActions.length > 0) {
+                if (!container.classList.contains('expanded')) {
+                    container.classList.add('expanded');
+                    if (expandBtn) expandBtn.classList.add('expanded');
+                }
+            }
+            
+            if (actions.length === 0) {
+                container.innerHTML = '<div class="loading">无action信息</div>';
+                if (paginationContainer) paginationContainer.style.display = 'none';
+                return;
+            }
+
+            // 分页处理
+            const page = currentPageState.actions;
+            const totalPages = Math.ceil(actions.length / perPage);
+            const startIdx = (page - 1) * perPage;
+            const endIdx = startIdx + perPage;
+            const paginatedActions = actions.slice(startIdx, endIdx);
+            
+            const paginatedProblematic = paginatedActions.filter(a => a.status === 'inactive');
+            const paginatedActive = paginatedActions.filter(a => a.status === 'active');
+            
+            let html = '';
+            
+            // 先显示有问题的action（突出显示，始终显示）
+            paginatedProblematic.forEach(action => {
+                html += `
+                    <div class="algorithm-node-item problematic">
+                        <div style="font-weight: bold; margin-bottom: 5px; color: var(--accent-red);" title="${escapeHtmlAttr(action.name)}">${action.name}</div>
+                        <div style="font-size: 0.85em; color: var(--accent-red);">状态: 异常</div>
+                    </div>
+                `;
+            });
+            
+            // 再显示正常的action（数据已加载，只是隐藏）
+            paginatedActive.forEach(action => {
+                html += `
+                    <div class="algorithm-node-item running normal-item">
+                        <div style="font-weight: bold; margin-bottom: 5px;" title="${escapeHtmlAttr(action.name)}">${action.name}</div>
+                        <div style="font-size: 0.85em; color: var(--text-secondary);">状态: 运行中</div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+            
+            // 显示分页控件
+            if (paginationContainer && totalPages > 1) {
+                paginationContainer.style.display = 'block';
+                paginationContainer.innerHTML = `
+                    <div class="pagination">
+                        <button onclick="changePage('actions', 1)" class="pagination-btn" ${page <= 1 ? 'disabled' : ''}>首页</button>
+                        <button onclick="changePage('actions', ${Math.max(1, page - 1)})" class="pagination-btn" ${page <= 1 ? 'disabled' : ''}>上一页</button>
+                        <span class="page-info">第 ${page} / ${totalPages} 页 (共 ${actions.length} 项)</span>
+                        <button onclick="changePage('actions', ${page + 1})" class="pagination-btn" ${page >= totalPages ? 'disabled' : ''}>下一页</button>
+                        <button onclick="changePage('actions', ${totalPages})" class="pagination-btn" ${page >= totalPages ? 'disabled' : ''}>末页</button>
+                    </div>
+                `;
+            } else if (paginationContainer) {
+                paginationContainer.style.display = 'none';
+            }
+        }
+        
+        // 切换话题列表展开/收起
+        function toggleTopics() {
+            const list = document.getElementById('topics-list');
+            const btn = document.getElementById('topics-expand-btn');
+            
+            if (list.classList.contains('expanded')) {
+                list.classList.remove('expanded');
+                btn.classList.remove('expanded');
+            } else {
+                list.classList.add('expanded');
+                btn.classList.add('expanded');
+            }
+        }
+        
+        // 切换Action列表展开/收起
+        function toggleActions() {
+            const list = document.getElementById('actions-list');
+            const btn = document.getElementById('actions-expand-btn');
+            
+            if (list.classList.contains('expanded')) {
+                list.classList.remove('expanded');
+                btn.classList.remove('expanded');
+                } else {
+                list.classList.add('expanded');
+                btn.classList.add('expanded');
+            }
+        }
+
+
+
+
+        // 更新性能历史图表
+        function updatePerformanceChart(data) {
+            if (!performanceChart) return;
+
+            window.lastPerformanceData = data;
+            
+            const cpuData = data.cpu || [];
+            const memoryData = data.memory || [];
+            const gpuData = data.gpu_load || [];
+            const gpuMemoryData = data.gpu_memory || [];
+
+            // 固定显示最近60秒的数据
+            const now = Date.now() / 1000;
+            const timeFilter = now - 60;
+
+            const filteredCpuData = cpuData.filter(item => item.timestamp >= timeFilter);
+            const filteredMemoryData = memoryData.filter(item => item.timestamp >= timeFilter);
+            const filteredGpuData = gpuData.filter(item => item.timestamp >= timeFilter);
+            const filteredGpuMemoryData = gpuMemoryData.filter(item => item.timestamp >= timeFilter);
+
+            // 更新时间轴和数据
+            const labels = filteredCpuData.map(item => new Date(item.timestamp * 1000).toLocaleTimeString());
+            
+            // 更新图表数据
+            performanceChart.data.labels = labels;
+            performanceChart.data.datasets[0].data = filteredCpuData.map(item => item.value);
+            performanceChart.data.datasets[1].data = filteredMemoryData.map(item => item.value);
+            performanceChart.data.datasets[2].data = filteredGpuData.map(item => item.value);
+            performanceChart.data.datasets[3].data = filteredGpuMemoryData.map(item => item.value);
+            
+            // 使用动画更新图表
+            performanceChart.update('active');
+        }
+
+        // 更新进度条颜色
+        function updateProgressColor(progressElement, percent) {
+            progressElement.className = 'progress-fill';
+            if (percent > 80) {
+                progressElement.classList.add('danger');
+            } else if (percent > 60) {
+                progressElement.classList.add('warning');
+            }
+        }
+
+
+        // ===== 多话题浮窗（可多开/拖动/调整大小/缩放） =====
+        const topicWindows = new Map(); // topicName -> element
+        let topZIndex = 1100;
+
+        function bringToFront(el) {
+            topZIndex += 1;
+            el.style.zIndex = String(topZIndex);
+        }
+
+        function makeDraggable(windowEl, handleEl) {
+            let dragging = false;
+            let startX = 0, startY = 0;
+            let startLeft = 0, startTop = 0;
+
+            const onMouseMove = (e) => {
+                if (!dragging) return;
+                const dx = e.clientX - startX;
+                const dy = e.clientY - startY;
+                windowEl.style.left = `${startLeft + dx}px`;
+                windowEl.style.top = `${startTop + dy}px`;
+            };
+            const onMouseUp = () => {
+                dragging = false;
+                document.removeEventListener('mousemove', onMouseMove);
+                document.removeEventListener('mouseup', onMouseUp);
+            };
+
+            handleEl.addEventListener('mousedown', (e) => {
+                if (e.target && (e.target.closest('.tw-actions') || e.target.tagName === 'BUTTON')) return;
+                dragging = true;
+                bringToFront(windowEl);
+                startX = e.clientX;
+                startY = e.clientY;
+                startLeft = windowEl.offsetLeft;
+                startTop = windowEl.offsetTop;
+                document.addEventListener('mousemove', onMouseMove);
+                document.addEventListener('mouseup', onMouseUp);
+            });
+        }
+
+        function setTopicWindowFont(windowEl, delta) {
+            const cur = parseInt(windowEl.style.getPropertyValue('--tw-font-size') || '13', 10);
+            const next = Math.max(10, Math.min(20, cur + delta));
+            windowEl.style.setProperty('--tw-font-size', `${next}px`);
+        }
+
+        function renderTopicWindowBody(windowEl, detail) {
+            const body = windowEl.querySelector('.tw-body');
+            if (!body) return;
+
+            const rate = detail.message_rate || 0;
+            const lastTs = detail.last_message_time;
+            const lastTimeStr = lastTs ? new Date(lastTs * 1000).toLocaleString() : '--';
+
+            const publishers = detail.publishers || [];
+            const subscribers = detail.subscribers || [];
+
+            const lastMsg = detail.last_message || null;
+            const content = lastMsg ? (lastMsg.content || lastMsg.content_preview || '') : '';
+
+            body.innerHTML = `
+                <div class="tw-kv">
+                    <div class="tw-k">类型</div><div>${detail.topic_type || '--'}</div>
+                    <div class="tw-k">频率</div><div>${rate > 0 ? rate.toFixed(2) + ' Hz' : '0 Hz'}</div>
+                    <div class="tw-k">最后消息</div><div>${lastTimeStr}</div>
+                </div>
+
+                <details>
+                    <summary>发布者（${publishers.length}）</summary>
+                    <pre>${publishers.length ? publishers.join('\n') : '无'}</pre>
+                </details>
+
+                <details>
+                    <summary>订阅者（${subscribers.length}）</summary>
+                    <pre>${subscribers.length ? subscribers.join('\n') : '无'}</pre>
+                </details>
+
+                <details open>
+                    <summary>最新消息</summary>
+                    <pre>${content || '暂无消息'}</pre>
+                </details>
+            `;
+        }
+
+        function fetchTopicDetailIntoWindow(topicName, windowEl) {
+            const url = `/api/topic_detail/${encodeURIComponent(topicName)}`;
+            const titleEl = windowEl.querySelector('.tw-title');
+            if (titleEl) titleEl.textContent = `${topicName}`;
+            return fetch(url)
+                .then(r => r.json())
+                .then(detail => {
+                    if (detail && !detail.error) renderTopicWindowBody(windowEl, detail);
+                })
+                .catch(err => console.error('获取话题详情失败:', err));
+        }
+
+        function createTopicWindow(topicName) {
+            const el = document.createElement('div');
+            el.className = 'topic-window';
+            el.style.left = `${80 + (topicWindows.size * 24)}px`;
+            el.style.top = `${80 + (topicWindows.size * 18)}px`;
+            el.style.setProperty('--tw-font-size', '13px');
+            // 默认窗口尺寸（也可拖拽调整）
+            el.style.width = '760px';
+            el.style.height = '560px';
+
+            el.innerHTML = `
+                <div class="tw-header">
+                    <div class="tw-title">${topicName}</div>
+                    <div class="tw-actions">
+                        <button class="tw-btn" data-act="font-dec" title="字体缩小">A-</button>
+                        <button class="tw-btn" data-act="font-inc" title="字体放大">A+</button>
+                        <button class="tw-btn" data-act="refresh" title="刷新预览">刷新</button>
+                        <button class="tw-btn" data-act="close" title="关闭">×</button>
+                    </div>
+                </div>
+                <div class="tw-body"><div class="loading"><div class="spinner"></div>正在获取话题详情...</div></div>
+            `;
+
+            el.addEventListener('mousedown', () => bringToFront(el));
+            makeDraggable(el, el.querySelector('.tw-header'));
+
+            // 按钮事件
+            el.querySelectorAll('.tw-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const act = btn.dataset.act;
+                    if (act === 'font-dec') setTopicWindowFont(el, -1);
+                    if (act === 'font-inc') setTopicWindowFont(el, 1);
+                    if (act === 'refresh') fetchTopicDetailIntoWindow(topicName, el);
+                    if (act === 'close') {
+                        el.remove();
+                        topicWindows.delete(topicName);
+                    }
+                });
+            });
+
+            document.body.appendChild(el);
+            bringToFront(el);
+            return el;
+        }
+
+        // 显示话题详情（多开浮窗）
+        function showTopicDetail(topicName) {
+            let windowEl = topicWindows.get(topicName);
+            if (!windowEl || !document.body.contains(windowEl)) {
+                windowEl = createTopicWindow(topicName);
+                topicWindows.set(topicName, windowEl);
+            } else {
+                bringToFront(windowEl);
+            }
+            fetchTopicDetailIntoWindow(topicName, windowEl);
+        }
+
+        // ========== 模型详情浮窗（复用话题浮窗UI风格） ==========
+        const modelWindows = new Map();
+
+        function createModelWindow(modelName) {
+            const id = `model-window-${modelName.replace(/[^a-zA-Z0-9_-]/g, '_')}-${Date.now()}`;
+            const el = document.createElement('div');
+            el.className = 'topic-window';
+            el.id = id;
+            el.style.left = Math.floor(120 + Math.random() * 60) + 'px';
+            el.style.top = Math.floor(120 + Math.random() * 60) + 'px';
+            el.style.width = '770px';
+            el.style.height = '650px';
+
+            el.innerHTML = `
+                <div class="tw-header">
+                    <div class="tw-title" title="${escapeHtmlAttr(modelName)}">模型：${escapeHtml(modelName)}</div>
+                    <div class="tw-actions">
+                        <button class="tw-btn" data-act="font-dec" title="字体-">A-</button>
+                        <button class="tw-btn" data-act="font-inc" title="字体+">A+</button>
+                        <button class="tw-btn" data-act="refresh" title="刷新">刷新</button>
+                        <button class="tw-btn" data-act="close" title="关闭">×</button>
+                    </div>
+                </div>
+                <div class="tw-body"><div class="loading"><div class="spinner"></div>正在获取模型配置...</div></div>
+            `;
+
+            el.addEventListener('mousedown', () => bringToFront(el));
+            makeDraggable(el, el.querySelector('.tw-header'));
+
+            el.querySelectorAll('.tw-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const act = btn.dataset.act;
+                    if (act === 'font-dec') setTopicWindowFont(el, -1);
+                    if (act === 'font-inc') setTopicWindowFont(el, 1);
+                    if (act === 'refresh') fetchModelDetailIntoWindow(modelName, el);
+                    if (act === 'close') {
+                        el.remove();
+                        modelWindows.delete(modelName);
+                    }
+                });
+            });
+
+            document.body.appendChild(el);
+            bringToFront(el);
+            return el;
+        }
+
+        function showModelDetail(modelName) {
+            let windowEl = modelWindows.get(modelName);
+            if (!windowEl || !document.body.contains(windowEl)) {
+                windowEl = createModelWindow(modelName);
+                modelWindows.set(modelName, windowEl);
+            } else {
+                bringToFront(windowEl);
+            }
+            fetchModelDetailIntoWindow(modelName, windowEl);
+        }
+
+        function fetchModelDetailIntoWindow(modelName, windowEl) {
+            const body = windowEl.querySelector('.tw-body');
+            if (!body) return;
+            body.innerHTML = `<div class="loading"><div class="spinner"></div>正在获取模型配置...</div>`;
+
+            fetch(`/api/model_detail/${encodeURIComponent(modelName)}`)
+                .then(r => r.json())
+                .then(data => {
+                    if (!data || data.error) {
+                        body.innerHTML = `<div style="padding: 12px; color: var(--accent-red);">获取失败：${escapeHtml((data && data.error) ? data.error : '未知错误')}</div>`;
+                        return;
+                    }
+
+                    const parsed = data.parsed ?? null;
+                    const raw = data.raw ?? '';
+                    const fileName = data.file_name ?? '--';
+                    const path = data.path ?? '--';
+
+                    let parsedPretty = '';
+                    try {
+                        parsedPretty = parsed ? JSON.stringify(parsed, null, 2) : '';
+                    } catch (e) {
+                        parsedPretty = '';
+                    }
+
+                    body.innerHTML = `
+                        <div style="padding: 10px 12px;">
+                            <div style="display: grid; grid-template-columns: 120px 1fr; gap: 6px 10px; margin-bottom: 10px;">
+                                <div style="color: var(--text-secondary);">文件名</div><div style="word-break: break-all;">${escapeHtml(fileName)}</div>
+                                <div style="color: var(--text-secondary);">路径</div><div style="word-break: break-all;">${escapeHtml(path)}</div>
+                            </div>
+
+                            <div style="display:flex; gap:10px; margin-bottom:10px;">
+                                <div style="flex:1; min-width:0;">
+                                    <div style="font-weight:700; margin: 6px 0;">解析数据</div>
+                                    <textarea readonly class="message-textarea" style="height: 450px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;">${escapeHtml(parsedPretty || '（解析为空或解析失败）')}</textarea>
+                                </div>
+                                <div style="flex:1; min-width:0;">
+                                    <div style="font-weight:700; margin: 6px 0;">原始YML</div>
+                                    <textarea readonly class="message-textarea" style="height: 450px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;">${escapeHtml(raw || '（文件为空）')}</textarea>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                })
+                .catch(err => {
+                    body.innerHTML = `<div style="padding: 12px; color: var(--accent-red);">获取失败：${escapeHtml(err.message || String(err))}</div>`;
+                });
+        }
+
+        // 关闭话题详情模态框
+        function closeTopicModal() {
+            document.getElementById('topic-detail-modal').style.display = 'none';
+        }
+
+        // 更新话题详情模态框内容
+        function updateTopicDetailModal(topicName, detail) {
+            // 更新基本信息
+            document.getElementById('modal-topic-name').textContent = topicName;
+            document.getElementById('modal-topic-type').textContent = detail.topic_type || '--';
+            
+            // 显示消息频率（从detail中获取）
+            const messageRate = detail.message_rate || 0;
+            if (messageRate > 0) {
+                document.getElementById('modal-message-rate').textContent = messageRate.toFixed(2) + ' Hz';
+            } else {
+                document.getElementById('modal-message-rate').textContent = '0 Hz';
+            }
+            
+            const lastMessageTime = detail.last_message_time;
+            if (lastMessageTime) {
+                const date = new Date(lastMessageTime * 1000);
+                document.getElementById('modal-last-message-time').textContent = date.toLocaleString();
+            } else {
+                document.getElementById('modal-last-message-time').textContent = '--';
+            }
+
+            // 更新发布者列表
+            const publishersContainer = document.getElementById('modal-publishers');
+            publishersContainer.innerHTML = '';
+            if (detail.publishers && detail.publishers.length > 0) {
+                detail.publishers.forEach(pub => {
+                    const pubDiv = document.createElement('div');
+                    pubDiv.className = 'ps-item';
+                    pubDiv.textContent = pub;
+                    publishersContainer.appendChild(pubDiv);
+                });
+            } else {
+                publishersContainer.innerHTML = '<div class="ps-item">无发布者</div>';
+            }
+
+            // 更新订阅者列表（移除不必要的滚动条）
+            const subscribersContainer = document.getElementById('modal-subscribers');
+            subscribersContainer.innerHTML = '';
+            if (detail.subscribers && detail.subscribers.length > 0) {
+                detail.subscribers.forEach(sub => {
+                    const subDiv = document.createElement('div');
+                    subDiv.className = 'ps-item';
+                    subDiv.textContent = sub;
+                    subscribersContainer.appendChild(subDiv);
+                });
+            } else {
+                subscribersContainer.innerHTML = '<div class="ps-item">无订阅者</div>';
+            }
+
+            // 如果内容不多，移除滚动条
+            if (detail.subscribers && detail.subscribers.length <= 3) {
+                subscribersContainer.style.maxHeight = 'none';
+                subscribersContainer.style.overflowY = 'visible';
+            } else {
+                subscribersContainer.style.maxHeight = '150px';
+                subscribersContainer.style.overflowY = 'auto';
+            }
+            
+            if (detail.publishers && detail.publishers.length <= 3) {
+                publishersContainer.style.maxHeight = 'none';
+                publishersContainer.style.overflowY = 'visible';
+            } else {
+                publishersContainer.style.maxHeight = '150px';
+                publishersContainer.style.overflowY = 'auto';
+            }
+
+            // 立即显示最后一条消息（如果缓存中有）
+            const messagesTextarea = document.getElementById('modal-messages');
+            const msg = detail.last_message || null;
+            if (msg && (msg.content || msg.content_preview)) {
+                // 兼容：后端默认只返回 content_preview，full=1 才返回 content
+                messagesTextarea.value = msg.content || msg.content_preview;
+            } else {
+                // 如果没有缓存的消息，显示提示并获取
+                messagesTextarea.value = '正在获取最新消息...';
+                fetch(`/api/topic_detail/${encodeURIComponent(topicName)}`)
+                .then(r => r.json())
+                .then(data => {
+                        const m2 = data.last_message || null;
+                        if (m2 && (m2.content || m2.content_preview)) {
+                            messagesTextarea.value = m2.content || m2.content_preview;
+                    } else {
+                            messagesTextarea.value = '暂无消息';
+                    }
+                })
+                .catch(error => {
+                    console.error('获取消息失败:', error);
+                        messagesTextarea.value = '获取消息失败: ' + error.message;
+                    });
+            }
+        }
+
+        // 全局变量存储当前话题名称
+        let currentTopicName = '';
+
+        // 页签切换函数
+        function switchTab(tabName) {
+            // 隐藏所有页签内容
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            // 移除所有页签按钮的active状态
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // 显示选中的页签内容
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+            
+            // 激活对应的页签按钮
+            event.target.classList.add('active');
+        }
+
+
+        // 刷新话题消息（直接获取最新消息）
+        function refreshTopicMessages() {
+            if (currentTopicName) {
+                const messagesTextarea = document.getElementById('modal-messages');
+                messagesTextarea.value = '正在获取最新消息...';
+                
+                // 直接获取话题详情（包含最新消息）
+                fetch(`/api/topic_detail/${encodeURIComponent(currentTopicName)}`)
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.last_message && data.last_message.content) {
+                            messagesTextarea.value = data.last_message.content;
+                        } else {
+                            messagesTextarea.value = '暂无消息';
+                        }
+                    })
+                    .catch(error => {
+                        console.error('获取消息失败:', error);
+                        messagesTextarea.value = '获取消息失败: ' + error.message;
+                    });
+            }
+        }
+
+        // 点击模态框外部关闭
+        window.onclick = function(event) {
+            const modal = document.getElementById('topic-detail-modal');
+            if (event.target === modal) {
+                closeTopicModal();
+            }
+        }
+
+        // ========== 三段式请求（硬件 / 概要 / 列表） ==========
+        let lastHardwareBundle = null;
+        let lastSummaryBundle = null;
+
+        // 列表状态（服务端查询+分页）
+        let unifiedListState = {
+            type: 'algorithm',
+            q: '',
+            page: 1,
+            per_page: 20,
+            items: [],
+            pagination: { page: 1, per_page: 20, total: 0, total_pages: 1 }
+        };
+
+        let hardwareRefreshing = false;
+        let summaryRefreshing = false;
+        let listRefreshing = false;
+
+        function refreshHardware() {
+            if (hardwareRefreshing) return;
+            hardwareRefreshing = true;
+            fetch('/api/hardware_bundle')
+                .then(r => r.json())
+                .catch(() => lastHardwareBundle)
+                .then(bundle => {
+                    if (bundle && !bundle.error) lastHardwareBundle = bundle;
+                    const finalBundle = (bundle && !bundle.error) ? bundle : lastHardwareBundle;
+                    if (!finalBundle) return;
+                    if (finalBundle.system_stats) updateSystemStats(finalBundle.system_stats);
+                    if (finalBundle.gpu_stats) updateGPUStats(finalBundle.gpu_stats);
+                })
+                .finally(() => { hardwareRefreshing = false; });
+        }
+
+        function refreshSummary() {
+            if (summaryRefreshing) return;
+            summaryRefreshing = true;
+            fetch('/api/summary_bundle')
+                .then(r => r.json())
+                .catch(() => lastSummaryBundle)
+                .then(bundle => {
+                    if (bundle && !bundle.error) lastSummaryBundle = bundle;
+                    const finalBundle = (bundle && !bundle.error) ? bundle : lastSummaryBundle;
+                    if (!finalBundle) return;
+
+                    // 主节点按钮
+                    updateMainControlAndDataServiceButtons(finalBundle.main_control, finalBundle.data_service);
+
+                    // 统计卡片
+                    updateSummaryStats(finalBundle);
+                })
+                .finally(() => { summaryRefreshing = false; });
+        }
+
+        function fetchUnifiedList() {
+            if (listRefreshing) return;
+            listRefreshing = true;
+
+            const params = new URLSearchParams({
+                type: unifiedListState.type,
+                q: unifiedListState.q || '',
+                page: String(unifiedListState.page || 1),
+                per_page: String(unifiedListState.per_page || 10)
+            });
+
+            fetch(`/api/list_items?${params.toString()}`)
+                .then(r => r.json())
+                .then(data => {
+                    if (data && !data.error) {
+                        unifiedListState.items = data.items || [];
+                        unifiedListState.pagination = data.pagination || unifiedListState.pagination;
+                        if (unifiedListState.page !== unifiedListState.pagination.page) {
+                            unifiedListState.page = unifiedListState.pagination.page;
+                        }
+                    }
+                    renderUnifiedList();
+                })
+                .catch(err => {
+                    console.error('获取列表失败:', err);
+                })
+                .finally(() => { listRefreshing = false; });
+        }
+
+        function updateSummaryStats(bundle) {
+            const nodeSummaries = bundle.node_summaries || {};
+            const algo = nodeSummaries.algorithm || {};
+            const hw = nodeSummaries.hardware || {};
+            const topic = bundle.topic_summary || {};
+            const action = bundle.action_summary || {};
+
+            // 算法节点
+            const statAlgo = document.getElementById('stat-algorithm');
+            if (statAlgo) {
+                const total = algo.total || 0;
+                const problematic = algo.problematic || 0;
+                statAlgo.textContent = problematic > 0 ? `${total} (${problematic} 异常)` : `${total} (全部正常)`;
+                statAlgo.parentElement.className = 'stat-card ' + (problematic > 0 ? 'problematic' : 'normal');
+            }
+
+            // 硬件节点
+            const statHw = document.getElementById('stat-hardware');
+            if (statHw) {
+                const total = hw.total || 0;
+                const problematic = hw.problematic || 0;
+                statHw.textContent = problematic > 0 ? `${total} (${problematic} 异常)` : `${total} (全部正常)`;
+                statHw.parentElement.className = 'stat-card ' + (problematic > 0 ? 'problematic' : 'normal');
+            }
+
+            // 话题
+            const statTopics = document.getElementById('stat-topics');
+            if (statTopics) {
+                const total = topic.total || 0;
+                const problematic = topic.problematic || 0;
+                statTopics.textContent = problematic > 0 ? `${total} (${problematic} 异常)` : `${total} (全部正常)`;
+                statTopics.parentElement.className = 'stat-card ' + (problematic > 0 ? 'problematic' : 'normal');
+            }
+
+            // Action
+            const statActions = document.getElementById('stat-actions');
+            if (statActions) {
+                const total = action.total || 0;
+                const problematic = action.problematic || 0;
+                statActions.textContent = problematic > 0 ? `${total} (${problematic} 异常)` : `${total} (全部正常)`;
+                statActions.parentElement.className = 'stat-card ' + (problematic > 0 ? 'problematic' : 'normal');
+            }
+        }
+
+        // 更新分类节点状态
+        function updateCategorizedNodes(data) {
+            try {
+                const categories = data.categories || {};
+                
+                // 更新主控和数据服务节点按钮（合并到一个panel）
+                if (categories.main_control || categories.data_service) {
+                    updateMainControlAndDataServiceButtons(categories.main_control, categories.data_service);
+                } else {
+                    updateMainControlAndDataServiceButtons(null, null);
+                }
+                
+                // 更新硬件节点面板
+                if (categories.hardware) {
+                    updateHardwareNodes(categories.hardware);
+                } else {
+                    updateHardwareNodes({nodes: []});
+                }
+                
+                // 更新算法节点列表
+                if (categories.algorithm) {
+                    updateAlgorithmNodes(categories.algorithm);
+                } else {
+                    updateAlgorithmNodes({nodes: []});
+                }
+                
+            } catch (error) {
+                console.error('更新分类节点状态失败:', error);
+            }
+        }
+
+        // 更新主控和数据服务节点按钮（合并到一个panel）
+        function updateMainControlAndDataServiceButtons(mainControlData, dataServiceData) {
+            const container = document.getElementById('main-control-buttons');
+            if (!container) return;
+
+            let html = '';
+            
+            // 主控节点
+            if (mainControlData && mainControlData.nodes && mainControlData.nodes.length > 0) {
+                const nodes = mainControlData.nodes || [];
+                const viNode = nodes.find(n => n.name === '/rtg_vi_node');
+                const ctNode = nodes.find(n => n.name === '/rtg_ct_node');
+                
+                // 感知节点按钮
+                if (viNode) {
+                    const statusClass = viNode.status === 'fully_running' ? 'running' : 'stopped';
+                    const statusText = viNode.status === 'fully_running' ? '运行中' : '已停止';
+                    html += `
+                        <div class="main-control-btn ${statusClass}">
+                            <div class="main-control-btn-title">感知节点</div>
+                            <div class="main-control-btn-status ${statusClass}">${statusText}</div>
+                        </div>
+                    `;
+                } else {
+                    html += `
+                        <div class="main-control-btn stopped">
+                            <div class="main-control-btn-title">感知节点</div>
+                            <div class="main-control-btn-status stopped">未启动</div>
+                        </div>
+                    `;
+                }
+                
+                // 控制节点按钮
+                if (ctNode) {
+                    const statusClass = ctNode.status === 'fully_running' ? 'running' : 'stopped';
+                    const statusText = ctNode.status === 'fully_running' ? '运行中' : '已停止';
+                    html += `
+                        <div class="main-control-btn ${statusClass}">
+                            <div class="main-control-btn-title">控制节点</div>
+                            <div class="main-control-btn-status ${statusClass}">${statusText}</div>
+                        </div>
+                    `;
+                } else {
+                    html += `
+                        <div class="main-control-btn stopped">
+                            <div class="main-control-btn-title">控制节点</div>
+                            <div class="main-control-btn-status stopped">未启动</div>
+                        </div>
+                    `;
+                }
+            }
+            
+            // 如果没有主控节点数据，显示默认状态
+            if (!mainControlData || !mainControlData.nodes || mainControlData.nodes.length === 0) {
+                html += `
+                    <div class="main-control-btn stopped">
+                        <div class="main-control-btn-title">感知节点</div>
+                        <div class="main-control-btn-status stopped">未启动</div>
+                    </div>
+                    <div class="main-control-btn stopped">
+                        <div class="main-control-btn-title">控制节点</div>
+                        <div class="main-control-btn-status stopped">未启动</div>
+                    </div>
+                `;
+            }
+            
+            // 数据服务节点
+            if (dataServiceData && dataServiceData.nodes && dataServiceData.nodes.length > 0) {
+                const nodes = dataServiceData.nodes || [];
+                const dataSyncNode = nodes.find(n => n.name === '/data_sync');
+                const streamCenterNode = nodes.find(n => n.name === '/cpp_stream_center_package');
+                
+                // 数据同步节点
+                if (dataSyncNode) {
+                    const statusClass = dataSyncNode.status === 'fully_running' ? 'running' : 'stopped';
+                    const statusText = dataSyncNode.status === 'fully_running' ? '运行中' : '已停止';
+                    html += `
+                        <div class="main-control-btn ${statusClass}">
+                            <div class="main-control-btn-title">数据同步节点</div>
+                            <div class="main-control-btn-status ${statusClass}">${statusText}</div>
+                        </div>
+                    `;
+                } else {
+                    html += `
+                        <div class="main-control-btn stopped">
+                            <div class="main-control-btn-title">数据同步节点</div>
+                            <div class="main-control-btn-status stopped">未启动</div>
+                        </div>
+                    `;
+                }
+                
+                // 数据流中心节点
+                if (streamCenterNode) {
+                    const statusClass = streamCenterNode.status === 'fully_running' ? 'running' : 'stopped';
+                    const statusText = streamCenterNode.status === 'fully_running' ? '运行中' : '已停止';
+                    html += `
+                        <div class="main-control-btn ${statusClass}">
+                            <div class="main-control-btn-title">数据流中心节点</div>
+                            <div class="main-control-btn-status ${statusClass}">${statusText}</div>
+                        </div>
+                    `;
+                } else {
+                    html += `
+                        <div class="main-control-btn stopped">
+                            <div class="main-control-btn-title">数据流中心节点</div>
+                            <div class="main-control-btn-status stopped">未启动</div>
+                        </div>
+                    `;
+                }
+            } else {
+                // 如果没有数据服务节点数据，显示默认状态
+                html += `
+                    <div class="main-control-btn stopped">
+                        <div class="main-control-btn-title">数据同步节点</div>
+                        <div class="main-control-btn-status stopped">未启动</div>
+                    </div>
+                    <div class="main-control-btn stopped">
+                        <div class="main-control-btn-title">数据流中心节点</div>
+                        <div class="main-control-btn-status stopped">未启动</div>
+                    </div>
+                `;
+            }
+            
+            // 如果html为空，至少显示加载状态
+            if (html === '') {
+                html = '<div class="loading">正在获取节点状态...</div>';
+            }
+            
+            container.innerHTML = html;
+        }
+
+        // 更新硬件节点列表（类似算法节点的UI，支持分页）
+        function updateHardwareNodes(categoryData) {
+            const container = document.getElementById('hardware-nodes-list');
+            const countElement = document.getElementById('hardware-nodes-count');
+            const expandBtn = document.getElementById('hardware-expand-btn');
+            const paginationContainer = document.getElementById('hardware-nodes-pagination');
+            if (!container || !categoryData) return;
+
+            const pagination = categoryData.pagination || {};
+            const total = pagination.total || 0;
+            const nodes = categoryData.nodes || [];
+            const problematicNodes = nodes.filter(n => n.status !== 'fully_running');
+            const runningNodes = nodes.filter(n => n.status === 'fully_running');
+            
+            // 更新计数（显示总数）
+            if (countElement) {
+                const totalProblematic = categoryData.summary?.total ? (total - categoryData.summary.running) : problematicNodes.length;
+                if (totalProblematic > 0) {
+                    countElement.textContent = `${total} 个节点 (${totalProblematic} 个异常)`;
+                    countElement.style.color = 'var(--accent-red)';
+                } else {
+                    countElement.textContent = `${total} 个节点 (全部正常)`;
+                    countElement.style.color = 'var(--accent-green)';
+                }
+            }
+            
+            // 如果有问题的节点，自动展开
+            if (problematicNodes.length > 0) {
+                if (!container.classList.contains('expanded')) {
+                    container.classList.add('expanded');
+                    if (expandBtn) expandBtn.classList.add('expanded');
+                }
+            }
+            
+            if (nodes.length === 0 && total === 0) {
+                container.innerHTML = '<div class="loading">无硬件节点</div>';
+                if (paginationContainer) paginationContainer.style.display = 'none';
+                return;
+            }
+            
+            let html = '';
+            
+            // 先显示有问题的节点（突出显示，始终显示）
+            problematicNodes.forEach(node => {
+                const statusText = node.status === 'fully_running' ? '运行中' : '已停止';
+                html += `
+                    <div class="algorithm-node-item problematic">
+                        <div style="font-weight: bold; margin-bottom: 5px; color: var(--accent-red);" title="${escapeHtmlAttr(node.display_name || node.name)}">${node.display_name || node.name}</div>
+                        <div style="font-size: 0.85em; color: var(--accent-red);">状态: ${statusText}</div>
+                </div>
+                `;
+            });
+            
+            // 再显示正常的节点（数据已加载，只是隐藏）
+            runningNodes.forEach(node => {
+                html += `
+                    <div class="algorithm-node-item running normal-item">
+                        <div style="font-weight: bold; margin-bottom: 5px;" title="${escapeHtmlAttr(node.display_name || node.name)}">${node.display_name || node.name}</div>
+                        <div style="font-size: 0.85em; color: var(--text-secondary);">状态: 运行中</div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+            
+            // 显示分页控件
+            if (paginationContainer && pagination.total_pages > 1) {
+                paginationContainer.style.display = 'block';
+                const page = pagination.page || 1;
+                paginationContainer.innerHTML = `
+                    <div class="pagination">
+                        <button onclick="changeNodePage('hardware', 1)" class="pagination-btn" ${page <= 1 ? 'disabled' : ''}>首页</button>
+                        <button onclick="changeNodePage('hardware', ${Math.max(1, page - 1)})" class="pagination-btn" ${page <= 1 ? 'disabled' : ''}>上一页</button>
+                        <span class="page-info">第 ${page} / ${pagination.total_pages} 页 (共 ${total} 项)</span>
+                        <button onclick="changeNodePage('hardware', ${page + 1})" class="pagination-btn" ${page >= pagination.total_pages ? 'disabled' : ''}>下一页</button>
+                        <button onclick="changeNodePage('hardware', ${pagination.total_pages})" class="pagination-btn" ${page >= pagination.total_pages ? 'disabled' : ''}>末页</button>
+                        </div>
+                `;
+            } else if (paginationContainer) {
+                paginationContainer.style.display = 'none';
+            }
+        }
+        
+        // 节点列表分页切换函数
+        function changeNodePage(type, page) {
+            if (page < 1) return;
+            currentPageState[type] = page;
+            // 重新获取数据
+            fetch(buildNodePageUrl())
+                .then(r => r.json())
+                .then(data => {
+                    if (data && !data.error) {
+                        updateCategorizedNodes(data);
+                    }
+                })
+                .catch(error => {
+                    console.error('获取节点数据失败:', error);
+                });
+        }
+        
+        // 切换硬件节点列表展开/收起
+        function toggleHardwareNodes() {
+            const list = document.getElementById('hardware-nodes-list');
+            const btn = document.getElementById('hardware-expand-btn');
+            
+            if (list.classList.contains('expanded')) {
+                list.classList.remove('expanded');
+                btn.classList.remove('expanded');
+            } else {
+                list.classList.add('expanded');
+                btn.classList.add('expanded');
+            }
+        }
+
+        // 更新算法节点列表（支持分页）
+        function updateAlgorithmNodes(categoryData) {
+            const container = document.getElementById('algorithm-nodes-list');
+            const countElement = document.getElementById('algorithm-nodes-count');
+            const expandBtn = document.getElementById('algorithm-expand-btn');
+            const paginationContainer = document.getElementById('algorithm-nodes-pagination');
+            if (!container || !categoryData) return;
+
+            const pagination = categoryData.pagination || {};
+            const total = pagination.total || 0;
+            const nodes = categoryData.nodes || [];
+            const problematicNodes = nodes.filter(n => n.status !== 'fully_running');
+            const runningNodes = nodes.filter(n => n.status === 'fully_running');
+            
+            // 更新计数（显示总数）
+            if (countElement) {
+                const totalProblematic = categoryData.summary?.problematic || problematicNodes.length;
+                if (totalProblematic > 0) {
+                    countElement.textContent = `${total} 个节点 (${totalProblematic} 个异常)`;
+                    countElement.style.color = 'var(--accent-red)';
+                } else {
+                    countElement.textContent = `${total} 个节点 (全部正常)`;
+                    countElement.style.color = 'var(--accent-green)';
+                }
+            }
+            
+            // 如果有问题的节点，自动展开并高亮显示
+            if (problematicNodes.length > 0) {
+                if (!container.classList.contains('expanded')) {
+                    container.classList.add('expanded');
+                    if (expandBtn) expandBtn.classList.add('expanded');
+                }
+            }
+            
+            if (nodes.length === 0 && total === 0) {
+                container.innerHTML = '<div class="loading">无算法节点</div>';
+                if (paginationContainer) paginationContainer.style.display = 'none';
+                return;
+            }
+            
+            let html = '';
+            
+            // 先显示有问题的节点（突出显示，始终显示）
+            problematicNodes.forEach(node => {
+                const statusText = node.status === 'fully_running' ? '运行中' : '已停止';
+                html += `
+                    <div class="algorithm-node-item problematic">
+                        <div style="font-weight: bold; margin-bottom: 5px; color: var(--accent-red);" title="${escapeHtmlAttr(node.display_name || node.name)}">${node.display_name || node.name}</div>
+                        <div style="font-size: 0.85em; color: var(--accent-red);">状态: ${statusText}</div>
+                        </div>
+                `;
+            });
+            
+            // 再显示正常的节点（数据已加载，只是隐藏）
+            runningNodes.forEach(node => {
+                html += `
+                    <div class="algorithm-node-item running normal-item">
+                        <div style="font-weight: bold; margin-bottom: 5px;" title="${escapeHtmlAttr(node.display_name || node.name)}">${node.display_name || node.name}</div>
+                        <div style="font-size: 0.85em; color: var(--text-secondary);">状态: 运行中</div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+            
+            // 显示分页控件
+            if (paginationContainer && pagination.total_pages > 1) {
+                paginationContainer.style.display = 'block';
+                const page = pagination.page || 1;
+                paginationContainer.innerHTML = `
+                    <div class="pagination">
+                        <button onclick="changeNodePage('algorithm', 1)" class="pagination-btn" ${page <= 1 ? 'disabled' : ''}>首页</button>
+                        <button onclick="changeNodePage('algorithm', ${Math.max(1, page - 1)})" class="pagination-btn" ${page <= 1 ? 'disabled' : ''}>上一页</button>
+                        <span class="page-info">第 ${page} / ${pagination.total_pages} 页 (共 ${total} 项)</span>
+                        <button onclick="changeNodePage('algorithm', ${page + 1})" class="pagination-btn" ${page >= pagination.total_pages ? 'disabled' : ''}>下一页</button>
+                        <button onclick="changeNodePage('algorithm', ${pagination.total_pages})" class="pagination-btn" ${page >= pagination.total_pages ? 'disabled' : ''}>末页</button>
+                    </div>
+                `;
+            } else if (paginationContainer) {
+                paginationContainer.style.display = 'none';
+            }
+        }
+
+        // 切换算法节点列表展开/收起
+        function toggleAlgorithmNodes() {
+            const list = document.getElementById('algorithm-nodes-list');
+            const btn = document.getElementById('algorithm-expand-btn');
+            
+            if (list.classList.contains('expanded')) {
+                list.classList.remove('expanded');
+                btn.classList.remove('expanded');
+            } else {
+                list.classList.add('expanded');
+                btn.classList.add('expanded');
+            }
+        }
+
+
+        // 统一列表相关变量（改为服务端分页/查询）
+        let currentListType = 'algorithm';
+        
+        // 列表类型切换
+        function onListTypeChange() {
+            const select = document.getElementById('list-type-select');
+            currentListType = select.value;
+            unifiedListState.type = currentListType;
+            unifiedListState.page = 1;
+            fetchUnifiedList();
+        }
+        
+        // 搜索功能
+        function onListSearch() {
+            const input = document.getElementById('list-search-input');
+            unifiedListState.q = (input.value || '').trim();
+            unifiedListState.page = 1;
+            fetchUnifiedList();
+        }
+        
+        // 渲染统一列表（由 unifiedListState 驱动）
+        function renderUnifiedList() {
+            const container = document.getElementById('unified-list');
+            const paginationContainer = document.getElementById('unified-list-pagination');
+            if (!container) return;
+
+            const items = unifiedListState.items || [];
+            const page = unifiedListState.pagination?.page || 1;
+            const totalPages = unifiedListState.pagination?.total_pages || 1;
+            const totalItems = unifiedListState.pagination?.total || items.length;
+            
+            // 根据类型渲染
+            let html = '';
+            if (currentListType === 'topics') {
+                items.forEach(item => {
+                    const isProblematic = item.status === 'inactive';
+                    html += `
+                        <div class="algorithm-node-item ${isProblematic ? 'problematic' : 'running'}" ${!isProblematic ? 'style="cursor: pointer;" onclick="showTopicDetail(\'' + item.name + '\')" title="' + escapeHtmlAttr(item.name) + '"' : ''}>
+                            <div style="font-weight: bold; margin-bottom: 5px; ${isProblematic ? 'color: var(--accent-red);' : ''}" title="${escapeHtmlAttr(item.name)}">${item.name}</div>
+                            <div style="font-size: 0.85em; ${isProblematic ? 'color: var(--accent-red);' : 'color: var(--text-secondary);'}">状态: ${item.status === 'active' ? '运行中' : '异常'}</div>
+                        </div>
+                    `;
+                });
+            } else if (currentListType === 'actions') {
+                items.forEach(item => {
+                    const isProblematic = item.status !== 'active';
+                    html += `
+                        <div class="algorithm-node-item ${isProblematic ? 'problematic' : 'running'}">
+                            <div style="font-weight: bold; margin-bottom: 5px; ${isProblematic ? 'color: var(--accent-red);' : ''}" title="${escapeHtmlAttr(item.name)}">${item.name}</div>
+                            <div style="font-size: 0.85em; ${isProblematic ? 'color: var(--accent-red);' : 'color: var(--text-secondary);'}">状态: ${item.status === 'active' ? '运行中' : '异常'}</div>
+                        </div>
+                    `;
+                });
+            } else if (currentListType === 'models') {
+                items.forEach(item => {
+                    const name = item.display_name || item.name || item.file_name || '';
+                    const clickName = item.name || item.display_name || name;
+                    html += `
+                        <div class="algorithm-node-item running" style="cursor: pointer;" onclick="showModelDetail('${escapeJsString(clickName)}')" title="${escapeHtmlAttr(name)}">
+                            <div style="font-weight: bold; margin-bottom: 5px;" title="${escapeHtmlAttr(name)}">${name || '--'}</div>
+                        </div>
+                    `;
+                });
+            } else {
+                // 节点类型（algorithm/hardware）
+                items.forEach(item => {
+                    const isProblematic = item.status !== 'fully_running';
+                    const statusText = item.status === 'fully_running' ? '运行中' : '已停止';
+                    html += `
+                        <div class="algorithm-node-item ${isProblematic ? 'problematic' : 'running'}">
+                            <div style="font-weight: bold; margin-bottom: 5px; ${isProblematic ? 'color: var(--accent-red);' : ''}" title="${escapeHtmlAttr(item.display_name || item.name)}">${item.display_name || item.name}</div>
+                            <div style="font-size: 0.85em; ${isProblematic ? 'color: var(--accent-red);' : 'color: var(--text-secondary);'}">状态: ${statusText}</div>
+                        </div>
+                    `;
+                });
+            }
+            
+            container.innerHTML = html || '<div class="loading">无数据</div>';
+            
+            // 分页控件始终显示在底部（作为footer），即使只有一页也显示
+            if (paginationContainer) {
+                paginationContainer.style.display = 'block';
+                if (totalPages > 1) {
+                    paginationContainer.innerHTML = `
+                        <div class="pagination">
+                            <button onclick="changeUnifiedPage(1)" class="pagination-btn" ${page <= 1 ? 'disabled' : ''}>首页</button>
+                            <button onclick="changeUnifiedPage(${Math.max(1, page - 1)})" class="pagination-btn" ${page <= 1 ? 'disabled' : ''}>上一页</button>
+                            <span class="page-info">第 ${page} / ${totalPages} 页 (共 ${totalItems} 项)</span>
+                            <button onclick="changeUnifiedPage(${page + 1})" class="pagination-btn" ${page >= totalPages ? 'disabled' : ''}>下一页</button>
+                            <button onclick="changeUnifiedPage(${totalPages})" class="pagination-btn" ${page >= totalPages ? 'disabled' : ''}>末页</button>
+                        </div>
+                    `;
+                } else {
+                    // 只有一页时也显示分页信息
+                    paginationContainer.innerHTML = `
+                        <div class="pagination">
+                            <span class="page-info">第 1 / 1 页 (共 ${totalItems} 项)</span>
+                        </div>
+                    `;
+                }
+            }
+        }
+        
+        // 统一列表分页切换
+        function changeUnifiedPage(page) {
+            if (page < 1) return;
+            unifiedListState.page = page;
+            fetchUnifiedList();
+        }
+        
+        // updateStats() 已废弃：统计改由 /api/summary_bundle 提供；列表改为 /api/list_items 服务端分页
+
+        // 初始化
+        window.addEventListener('load', function() {
+            initChart();
+            
+            // 启动时立即获取：硬件 + 概要 + 列表
+            refreshHardware();
+            refreshSummary();
+            fetchUnifiedList();
+            
+            // 每5秒按当前筛选/分页条件刷新硬件、概要和统一列表
+            setInterval(refreshHardware, 5000);
+            setInterval(refreshSummary, 5000);
+            setInterval(fetchUnifiedList, 5000);
+        });
+    </script>
+</body>
+</html>

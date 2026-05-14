@@ -1,0 +1,2 @@
+source install/setup.bash
+ros2 run axis_camera_package axis_camera_node

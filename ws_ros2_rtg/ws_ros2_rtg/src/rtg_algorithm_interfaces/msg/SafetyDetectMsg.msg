@@ -1,0 +1,10 @@
+std_msgs/Header header
+int32 area_code
+string[] cam_code_list
+bool has_object
+bool has_person
+float32 object_distance
+float32 object_distance_camera
+float32 object_distance_lidar
+rtg_algorithm_interfaces/SafetyResObj[] object_list
+rtg_algorithm_interfaces/ImageData[] images

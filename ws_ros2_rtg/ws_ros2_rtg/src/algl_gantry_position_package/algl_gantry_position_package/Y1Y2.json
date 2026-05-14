@@ -1,0 +1,362 @@
+{
+    "025": {
+        "stack_name": "02",
+        "stack_type": 45,
+        "stack_pos": 12.534,
+        "block_name": "Y1"
+    },
+    "024": {
+        "stack_name": "02",
+        "stack_type": 40,
+        "stack_pos": 13.296,
+        "block_name": "Y1"
+    },
+    "044": {
+        "stack_name": "04",
+        "stack_type": 40,
+        "stack_pos": 26.228,
+        "block_name": "Y1"
+    },
+    "052": {
+        "stack_name": "05",
+        "stack_type": 20,
+        "stack_pos": 35.931,
+        "block_name": "Y1"
+    },
+    "064": {
+        "stack_name": "06",
+        "stack_type": 40,
+        "stack_pos": 39.16,
+        "block_name": "Y1"
+    },
+    "062": {
+        "stack_name": "06",
+        "stack_type": 20,
+        "stack_pos": 42.389,
+        "block_name": "Y1"
+    },
+    "072": {
+        "stack_name": "07",
+        "stack_type": 20,
+        "stack_pos": 48.863,
+        "block_name": "Y1"
+    },
+    "084": {
+        "stack_name": "08",
+        "stack_type": 40,
+        "stack_pos": 52.092,
+        "block_name": "Y1"
+    },
+    "082": {
+        "stack_name": "08",
+        "stack_type": 20,
+        "stack_pos": 55.321,
+        "block_name": "Y1"
+    },
+    "092": {
+        "stack_name": "09",
+        "stack_type": 20,
+        "stack_pos": 61.795,
+        "block_name": "Y1"
+    },
+    "104": {
+        "stack_name": "10",
+        "stack_type": 40,
+        "stack_pos": 65.024,
+        "block_name": "Y1"
+    },
+    "102": {
+        "stack_name": "10",
+        "stack_type": 20,
+        "stack_pos": 68.253,
+        "block_name": "Y1"
+    },
+    "124": {
+        "stack_name": "12",
+        "stack_type": 40,
+        "stack_pos": 77.956,
+        "block_name": "Y1"
+    },
+    "144": {
+        "stack_name": "14",
+        "stack_type": 40,
+        "stack_pos": 90.888,
+        "block_name": "Y1"
+    },
+    "152": {
+        "stack_name": "15",
+        "stack_type": 20,
+        "stack_pos": 100.591,
+        "block_name": "Y1"
+    },
+    "164": {
+        "stack_name": "16",
+        "stack_type": 40,
+        "stack_pos": 103.82,
+        "block_name": "Y1"
+    },
+    "162": {
+        "stack_name": "16",
+        "stack_type": 20,
+        "stack_pos": 107.049,
+        "block_name": "Y1"
+    },
+    "172": {
+        "stack_name": "17",
+        "stack_type": 20,
+        "stack_pos": 113.523,
+        "block_name": "Y1"
+    },
+    "184": {
+        "stack_name": "18",
+        "stack_type": 40,
+        "stack_pos": 116.752,
+        "block_name": "Y1"
+    },
+    "182": {
+        "stack_name": "18",
+        "stack_type": 20,
+        "stack_pos": 119.981,
+        "block_name": "Y1"
+    },
+    "192": {
+        "stack_name": "19",
+        "stack_type": 20,
+        "stack_pos": 126.455,
+        "block_name": "Y1"
+    },
+    "204": {
+        "stack_name": "20",
+        "stack_type": 40,
+        "stack_pos": 129.684,
+        "block_name": "Y1"
+    },
+    "202": {
+        "stack_name": "20",
+        "stack_type": 20,
+        "stack_pos": 132.913,
+        "block_name": "Y1"
+    },
+    "224": {
+        "stack_name": "22",
+        "stack_type": 40,
+        "stack_pos": 142.616,
+        "block_name": "Y1"
+    },
+    "244": {
+        "stack_name": "24",
+        "stack_type": 40,
+        "stack_pos": 155.548,
+        "block_name": "Y1"
+    },
+    "252": {
+        "stack_name": "25",
+        "stack_type": 20,
+        "stack_pos": 165.251,
+        "block_name": "Y1"
+    },
+    "264": {
+        "stack_name": "26",
+        "stack_type": 40,
+        "stack_pos": 168.48,
+        "block_name": "Y1"
+    },
+    "262": {
+        "stack_name": "26",
+        "stack_type": 20,
+        "stack_pos": 171.709,
+        "block_name": "Y1"
+    },
+    "272": {
+        "stack_name": "27",
+        "stack_type": 20,
+        "stack_pos": 178.528,
+        "block_name": "Y1"
+    },
+    "292": {
+        "stack_name": "29",
+        "stack_type": 20,
+        "stack_pos": 184.986,
+        "block_name": "Y1"
+    },
+    "304": {
+        "stack_name": "30",
+        "stack_type": 40,
+        "stack_pos": 188.215,
+        "block_name": "Y1"
+    },
+    "302": {
+        "stack_name": "30",
+        "stack_type": 20,
+        "stack_pos": 191.444,
+        "block_name": "Y1"
+    },
+    "325": {
+        "stack_name": "32",
+        "stack_type": 45,
+        "stack_pos": 204.802,
+        "block_name": "Y2"
+    },
+    "324": {
+        "stack_name": "32",
+        "stack_type": 40,
+        "stack_pos": 205.564,
+        "block_name": "Y2"
+    },
+    "344": {
+        "stack_name": "34",
+        "stack_type": 40,
+        "stack_pos": 218.496,
+        "block_name": "Y2"
+    },
+    "352": {
+        "stack_name": "35",
+        "stack_type": 20,
+        "stack_pos": 228.199,
+        "block_name": "Y2"
+    },
+    "364": {
+        "stack_name": "36",
+        "stack_type": 40,
+        "stack_pos": 231.428,
+        "block_name": "Y2"
+    },
+    "362": {
+        "stack_name": "36",
+        "stack_type": 20,
+        "stack_pos": 234.657,
+        "block_name": "Y2"
+    },
+    "372": {
+        "stack_name": "37",
+        "stack_type": 20,
+        "stack_pos": 241.131,
+        "block_name": "Y2"
+    },
+    "384": {
+        "stack_name": "38",
+        "stack_type": 40,
+        "stack_pos": 244.36,
+        "block_name": "Y2"
+    },
+    "382": {
+        "stack_name": "38",
+        "stack_type": 20,
+        "stack_pos": 247.589,
+        "block_name": "Y2"
+    },
+    "392": {
+        "stack_name": "39",
+        "stack_type": 20,
+        "stack_pos": 254.063,
+        "block_name": "Y2"
+    },
+    "404": {
+        "stack_name": "40",
+        "stack_type": 40,
+        "stack_pos": 257.292,
+        "block_name": "Y2"
+    },
+    "402": {
+        "stack_name": "40",
+        "stack_type": 20,
+        "stack_pos": 260.521,
+        "block_name": "Y2"
+    },
+    "412": {
+        "stack_name": "41",
+        "stack_type": 20,
+        "stack_pos": 266.995,
+        "block_name": "Y2"
+    },
+    "424": {
+        "stack_name": "42",
+        "stack_type": 40,
+        "stack_pos": 270.224,
+        "block_name": "Y2"
+    },
+    "422": {
+        "stack_name": "42",
+        "stack_type": 20,
+        "stack_pos": 273.453,
+        "block_name": "Y2"
+    },
+    "444": {
+        "stack_name": "44",
+        "stack_type": 40,
+        "stack_pos": 283.156,
+        "block_name": "Y2"
+    },
+    "464": {
+        "stack_name": "46",
+        "stack_type": 40,
+        "stack_pos": 296.088,
+        "block_name": "Y2"
+    },
+    "472": {
+        "stack_name": "47",
+        "stack_type": 20,
+        "stack_pos": 305.791,
+        "block_name": "Y2"
+    },
+    "484": {
+        "stack_name": "48",
+        "stack_type": 40,
+        "stack_pos": 309.02,
+        "block_name": "Y2"
+    },
+    "482": {
+        "stack_name": "48",
+        "stack_type": 20,
+        "stack_pos": 312.249,
+        "block_name": "Y2"
+    },
+    "492": {
+        "stack_name": "49",
+        "stack_type": 20,
+        "stack_pos": 318.723,
+        "block_name": "Y2"
+    },
+    "504": {
+        "stack_name": "50",
+        "stack_type": 40,
+        "stack_pos": 321.952,
+        "block_name": "Y2"
+    },
+    "502": {
+        "stack_name": "50",
+        "stack_type": 20,
+        "stack_pos": 325.181,
+        "block_name": "Y2"
+    },
+    "512": {
+        "stack_name": "51",
+        "stack_type": 20,
+        "stack_pos": 331.655,
+        "block_name": "Y2"
+    },
+    "524": {
+        "stack_name": "52",
+        "stack_type": 40,
+        "stack_pos": 334.884,
+        "block_name": "Y2"
+    },
+    "522": {
+        "stack_name": "52",
+        "stack_type": 20,
+        "stack_pos": 338.113,
+        "block_name": "Y2"
+    },
+    "544": {
+        "stack_name": "54",
+        "stack_type": 40,
+        "stack_pos": 347.816,
+        "block_name": "Y2"
+    },
+    "564": {
+        "stack_name": "56",
+        "stack_type": 40,
+        "stack_pos": 360.748,
+        "block_name": "Y2"
+    }
+}
